@@ -47,20 +47,21 @@ const WORDS = [
 // ── Session-persistent weights (survive across rounds) ────────
 const weights = {};
 
-// ── Weighted random selection ─────────────────────────────────
+// ── Weighted random selection (without replacement within a round) ──
 function selectWords(count) {
-  const totalWeight = WORDS.reduce((sum, w) => sum + (weights[w] || 1), 0);
+  let pool = [...new Set(WORDS)]; // deduplicate on each call
   const result = [];
   for (let i = 0; i < count; i++) {
+    if (pool.length === 0) pool = [...new Set(WORDS)]; // refill when exhausted
+    const totalWeight = pool.reduce((sum, w) => sum + (weights[w] || 1), 0);
     let rand = Math.random() * totalWeight;
-    for (const w of WORDS) {
-      rand -= (weights[w] || 1);
-      if (rand <= 0) {
-        result.push(w);
-        break;
-      }
+    let selectedIdx = pool.length - 1;
+    for (let j = 0; j < pool.length; j++) {
+      rand -= (weights[pool[j]] || 1);
+      if (rand <= 0) { selectedIdx = j; break; }
     }
-    if (result.length < i + 1) result.push(WORDS[0]);
+    result.push(pool[selectedIdx]);
+    pool.splice(selectedIdx, 1);
   }
   return result;
 }

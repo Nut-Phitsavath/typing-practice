@@ -231,3 +231,18 @@ function handleInput(e) {
 }
 
 document.getElementById('typing-input').addEventListener('input', handleInput);
+
+// ── Timer ─────────────────────────────────────────────────────
+function updateTimerDisplay() {
+  document.getElementById('timer-display').textContent = Math.ceil(state.timeLeft);
+}
+
+function tickTimer() {
+  state.timeLeft -= 0.2;
+  updateTimerDisplay();
+  if (state.timeLeft <= 0) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+    endRound();
+  }
+}

@@ -1,0 +1,274 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #323437;
+  --bg-secondary: #2c2e31;
+  --text-muted: #646669;
+  --text-main: #d1d0c5;
+  --correct: #6ca36c;
+  --incorrect: #ca4754;
+  --caret: #e2b714;
+  --accent: #e2b714;
+  --font: 'JetBrains Mono', monospace;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-main);
+  font-family: var(--font);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#app {
+  width: min(700px, 90vw);
+}
+
+header h1 {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-bottom: 2.5rem;
+  letter-spacing: 0.05em;
+}
+
+/* ── Screens ─────────────────────────────────────────────── */
+.screen {
+  display: none;
+}
+.screen.active {
+  display: block;
+}
+
+/* ── Mode Selector ───────────────────────────────────────── */
+#screen-mode {
+  display: none;
+}
+#screen-mode.active {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.mode-section {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.mode-label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  width: 3rem;
+}
+
+.mode-options {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.mode-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  transition: color 0.1s, background 0.1s;
+}
+.mode-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-secondary);
+}
+
+/* ── Typing Screen ───────────────────────────────────────── */
+#timer-display {
+  font-size: 1.5rem;
+  color: var(--accent);
+  margin-bottom: 1rem;
+  min-height: 2rem;
+  font-weight: 700;
+}
+
+#words-container {
+  height: 6.5rem;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+#words-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  transition: margin-top 0.15s ease;
+}
+
+.word {
+  display: inline-flex;
+  cursor: default;
+  user-select: none;
+}
+
+.char {
+  color: var(--text-muted);
+  position: relative;
+}
+
+.word.current .char {
+  color: var(--text-main);
+}
+
+.char.correct {
+  color: var(--correct);
+}
+
+.char.incorrect {
+  color: var(--incorrect);
+}
+
+/* Cursor — thin bar before the next char to type */
+.char.cursor-before::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 2px;
+  background: var(--caret);
+  animation: blink 1s step-end infinite;
+}
+
+/* Cursor at end of word (all chars typed) */
+.char.cursor-after::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: 0;
+  height: 100%;
+  width: 2px;
+  background: var(--caret);
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Completed words */
+.word.done-correct .char {
+  color: var(--correct);
+  opacity: 0.65;
+}
+
+.word.done-incorrect .char.correct {
+  color: var(--correct);
+  opacity: 0.65;
+}
+
+.word.done-incorrect .char.incorrect {
+  color: var(--incorrect);
+  opacity: 0.85;
+}
+
+.word.done-incorrect .char:not(.correct):not(.incorrect) {
+  opacity: 0.35;
+}
+
+/* Hidden input that captures keystrokes */
+#typing-input {
+  position: absolute;
+  left: -9999px;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+#restart-hint {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin-top: 0.5rem;
+  opacity: 0.6;
+}
+
+/* ── Results Screen ──────────────────────────────────────── */
+#results-stats {
+  display: flex;
+  gap: 3rem;
+  margin-bottom: 2rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stat-value {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.weak-words-heading {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+  font-weight: 400;
+}
+
+#weak-words-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  min-height: 1.5rem;
+}
+
+.weak-word-tag {
+  background: var(--bg-secondary);
+  color: var(--incorrect);
+  font-size: 0.85rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+}
+
+.results-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+#next-round-btn,
+#change-mode-btn {
+  background: none;
+  border: 1px solid var(--text-muted);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.9rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.1s, border-color 0.1s;
+}
+#next-round-btn:hover,
+#change-mode-btn:hover {
+  color: var(--text-main);
+  border-color: var(--text-main);
+}

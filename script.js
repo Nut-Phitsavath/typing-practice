@@ -265,9 +265,14 @@ function calcAcc() {
   return Math.round(Math.max(0, (totalExpected - totalErrors) / totalExpected * 100));
 }
 
+function calcAvgWordTime() {
+  if (state.wordStats.length === 0) return 0;
+  return state.wordStats.reduce((sum, s) => sum + s.timeMs, 0) / state.wordStats.length;
+}
+
 function getWeakWords() {
   if (state.wordStats.length === 0) return [];
-  const avgTime = state.wordStats.reduce((sum, s) => sum + s.timeMs, 0) / state.wordStats.length;
+  const avgTime = calcAvgWordTime();
   return [...new Set(
     state.wordStats
       .filter(s => s.errors > 0 || s.timeMs > avgTime * 1.5)
@@ -277,10 +282,10 @@ function getWeakWords() {
 
 function updateWeights() {
   if (state.wordStats.length === 0) return;
-  const avgTime = state.wordStats.reduce((sum, s) => sum + s.timeMs, 0) / state.wordStats.length;
+  const avgTime = calcAvgWordTime();
   state.wordStats.forEach(s => {
     if (s.errors > 0 || s.timeMs > avgTime * 1.5) {
-      weights[s.word] = (weights[s.word] || 1) + 2;
+      weights[s.word] = Math.min((weights[s.word] || 1) + 2, 10);
     }
   });
 }
@@ -289,12 +294,19 @@ function showResults(wpm, acc, weakWords) {
   document.getElementById('result-wpm').textContent = wpm;
   document.getElementById('result-acc').textContent = acc + '%';
   const list = document.getElementById('weak-words-list');
+  list.textContent = '';
   if (weakWords.length === 0) {
-    list.innerHTML = '<span style="color:var(--text-muted);font-size:0.85rem">none — great job!</span>';
+    const msg = document.createElement('span');
+    msg.style.cssText = 'color:var(--text-muted);font-size:0.85rem';
+    msg.textContent = 'none — great job!';
+    list.appendChild(msg);
   } else {
-    list.innerHTML = weakWords
-      .map(w => `<span class="weak-word-tag">${w}</span>`)
-      .join('');
+    weakWords.forEach(w => {
+      const tag = document.createElement('span');
+      tag.className = 'weak-word-tag';
+      tag.textContent = w;
+      list.appendChild(tag);
+    });
   }
   showScreen('screen-results');
 }

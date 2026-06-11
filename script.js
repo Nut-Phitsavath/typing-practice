@@ -93,24 +93,21 @@ function startRound(mode, value) {
   if (state.timerInterval) {
     clearInterval(state.timerInterval);
   }
+  const now = performance.now();
   state = {
     mode,
     value,
     words: selectWords(mode === 'words' ? value : 250),
     currentIndex: 0,
-    wordStartTime: 0,
-    roundStartTime: 0,
+    wordStartTime: now,
+    roundStartTime: now,
     timerInterval: null,
     timeLeft: mode === 'time' ? value : null,
     wordStats: [],
   };
   renderWords();
   showScreen('screen-typing');
-  const input = document.getElementById('typing-input');
-  input.value = '';
-  input.focus();
-  state.roundStartTime = performance.now();
-  state.wordStartTime = performance.now();
+  document.getElementById('typing-input').value = '';
   if (mode === 'time') {
     updateTimerDisplay();
     state.timerInterval = setInterval(tickTimer, 200);

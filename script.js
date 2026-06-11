@@ -291,6 +291,7 @@ function advanceWord(typed) {
 }
 
 function handleInput(e) {
+  playKeyClick();
   const typed = e.target.value;
 
   // Count raw keystrokes before space-advance clears the input
@@ -327,6 +328,47 @@ function handleInput(e) {
 }
 
 document.getElementById('typing-input').addEventListener('input', handleInput);
+
+// ── Audio ─────────────────────────────────────────────────────
+let _audioCtx = null;
+
+function getAudioCtx() {
+  if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (_audioCtx.state === 'suspended') _audioCtx.resume();
+  return _audioCtx;
+}
+
+function playKeyClick() {
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+
+    // High click — short noise burst through bandpass
+    const sz = Math.floor(ctx.sampleRate * 0.012);
+    const buf = ctx.createBuffer(1, sz, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < sz; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sz, 4);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bpf = ctx.createBiquadFilter();
+    bpf.type = 'bandpass'; bpf.frequency.value = 3500; bpf.Q.value = 0.8;
+    const g1 = ctx.createGain();
+    g1.gain.setValueAtTime(0.18, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+    src.connect(bpf); bpf.connect(g1); g1.connect(ctx.destination);
+    src.start(now);
+
+    // Low thud — oscillator that drops in pitch
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(200, now);
+    osc.frequency.exponentialRampToValueAtTime(80, now + 0.025);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.06, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+    osc.connect(g2); g2.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.04);
+  } catch (e) { /* audio not available */ }
+}
 
 // ── Timer ─────────────────────────────────────────────────────
 function updateTimerDisplay() {

@@ -46,6 +46,10 @@ const WORDS = [
 
 // ── Session-persistent weights (survive across rounds) ────────
 const weights = {};
+const charWeights = {};   // first-char selection weights for chars mode
+const bigramWeights = {}; // transition weights: how hard is char-pair "ab", "th", etc.
+
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
 // ── Weighted random selection (without replacement within a round) ──
 function selectWords(count) {
@@ -64,6 +68,32 @@ function selectWords(count) {
     pool.splice(selectedIdx, 1);
   }
   return result;
+}
+
+// ── Char mode word generator (bigram-based) ───────────────────
+function weightedCharPick(prev) {
+  if (prev === null) {
+    const total = ALPHABET.reduce((s, c) => s + (charWeights[c] || 1), 0);
+    let r = Math.random() * total;
+    for (const c of ALPHABET) { r -= (charWeights[c] || 1); if (r <= 0) return c; }
+    return ALPHABET[25];
+  }
+  // Next char weighted by bigram difficulty: prev→?
+  const total = ALPHABET.reduce((s, c) => s + (bigramWeights[prev + c] || 1), 0);
+  let r = Math.random() * total;
+  for (const c of ALPHABET) { r -= (bigramWeights[prev + c] || 1); if (r <= 0) return c; }
+  return ALPHABET[25];
+}
+
+function generateCharWords(count) {
+  const words = [];
+  for (let i = 0; i < count; i++) {
+    const len = 4 + Math.floor(Math.random() * 4); // 4–7 chars
+    let word = '', prev = null;
+    while (word.length < len) { prev = weightedCharPick(prev); word += prev; }
+    words.push(word);
+  }
+  return words;
 }
 
 // ── State ─────────────────────────────────────────────────────
@@ -97,7 +127,9 @@ function startRound(mode, value) {
   state = {
     mode,
     value,
-    words: selectWords(mode === 'words' ? value : Math.ceil(value / 60 * 300)),
+    words: mode === 'chars'
+      ? generateCharWords(value)
+      : selectWords(mode === 'words' ? value : Math.ceil(value / 60 * 300)),
     currentIndex: 0,
     wordStartTime: now,
     roundStartTime: now,
@@ -105,6 +137,11 @@ function startRound(mode, value) {
     timeLeft: mode === 'time' ? value : null,
     wordStats: [],
     roundEnded: false,
+    correctKeystrokes: 0,
+    totalKeystrokes: 0,
+    prevInputLen: 0,
+    charErrors: {},
+    bigramErrors: {},
   };
   renderWords();
   showScreen('screen-typing');
@@ -157,7 +194,7 @@ function renderWords() {
   display.style.transform = 'translateY(0)';
   display.innerHTML = state.words
     .map((word, i) => {
-      const isWeak = (weights[word] || 1) > 1;
+      const isWeak = state.mode !== 'chars' && (weights[word] || 1) > 1;
       const chars = word.split('').map(c => `<span class="char">${c}</span>`).join('');
       return `<span class="word${isWeak ? ' weak' : ''}" data-index="${i}">${chars}</span>`;
     })
@@ -235,12 +272,13 @@ function advanceWord(typed) {
 
   state.currentIndex++;
 
-  if (state.mode === 'words' && state.currentIndex >= state.words.length) {
+  if ((state.mode === 'words' || state.mode === 'chars') && state.currentIndex >= state.words.length) {
     endRound();
     return;
   }
   if (state.currentIndex >= state.words.length) return;
 
+  state.prevInputLen = 0;
   setCurrentWord();
   updateCurrentWord('');
   scrollWordsDisplay();
@@ -249,6 +287,25 @@ function advanceWord(typed) {
 
 function handleInput(e) {
   const typed = e.target.value;
+
+  // Count raw keystrokes before space-advance clears the input
+  if (!typed.includes(' ') && typed.length > state.prevInputLen) {
+    const word = state.words[state.currentIndex];
+    for (let i = state.prevInputLen; i < typed.length; i++) {
+      state.totalKeystrokes++;
+      if (i < word.length && typed[i] === word[i]) {
+        state.correctKeystrokes++;
+      } else if (i < word.length) {
+        state.charErrors[word[i]] = (state.charErrors[word[i]] || 0) + 1;
+        if (i > 0) {
+          const bg = word[i - 1] + word[i];
+          state.bigramErrors[bg] = (state.bigramErrors[bg] || 0) + 1;
+        }
+      }
+    }
+  }
+  state.prevInputLen = typed.includes(' ') ? 0 : typed.length;
+
   if (typed.includes(' ')) {
     const word = typed.trim();
     e.target.value = '';
@@ -256,8 +313,7 @@ function handleInput(e) {
     return;
   }
   updateCurrentWord(typed);
-  // Auto-submit the last word in words mode once fully typed (no space needed)
-  if (state.mode === 'words' &&
+  if ((state.mode === 'words' || state.mode === 'chars') &&
       state.currentIndex === state.words.length - 1 &&
       typed.length >= state.words[state.currentIndex].length) {
     e.target.value = '';
@@ -318,15 +374,8 @@ function calcWpm() {
 }
 
 function calcAcc() {
-  if (state.wordStats.length === 0) return 100;
-  let correct = 0, total = 0;
-  state.wordStats.forEach(({ typed, word }) => {
-    total += word.length;
-    for (let i = 0; i < word.length; i++) {
-      if ((typed[i] || '') === word[i]) correct++;
-    }
-  });
-  return total === 0 ? 100 : Math.round(correct / total * 100);
+  if (state.totalKeystrokes === 0) return 100;
+  return Math.round(state.correctKeystrokes / state.totalKeystrokes * 100);
 }
 
 function calcAvgWordTime() {
@@ -334,14 +383,62 @@ function calcAvgWordTime() {
   return state.wordStats.reduce((sum, s) => sum + s.timeMs, 0) / state.wordStats.length;
 }
 
+function slowestWords() {
+  // Always flag the slowest 30% by time-per-char (minimum 1 word)
+  const count = Math.max(1, Math.ceil(state.wordStats.length * 0.3));
+  return new Set(
+    [...state.wordStats]
+      .sort((a, b) => (b.timeMs / b.word.length) - (a.timeMs / a.word.length))
+      .slice(0, count)
+      .map(s => s.word)
+  );
+}
+
 function getWeakWords() {
   if (state.wordStats.length === 0) return [];
-  const avgTime = calcAvgWordTime();
+  const slow = slowestWords();
   return [...new Set(
     state.wordStats
-      .filter(s => countErrors(s.typed, s.word) > 0 || s.timeMs > avgTime * 1.5)
+      .filter(s => countErrors(s.typed, s.word) > 0 || slow.has(s.word))
       .map(s => s.word)
   )];
+}
+
+function getWeakChars() {
+  if (state.wordStats.length === 0) return [];
+  const bigramErr = state.bigramErrors;
+  const charErr = state.charErrors;
+  const weakBigrams = Object.entries(bigramErr)
+    .sort((a, b) => b[1] - a[1]).map(([bg]) => bg);
+  const weakChars = Object.entries(charErr)
+    .sort((a, b) => b[1] - a[1])
+    .map(([c]) => c)
+    .filter(c => !weakBigrams.some(bg => bg.includes(c)));
+  return [...weakBigrams, ...weakChars];
+}
+
+function updateCharWeights() {
+  const charErr = state.charErrors;
+  const bigramErr = state.bigramErrors;
+
+  // Char weights — boost errored chars, decay clean ones
+  ALPHABET.forEach(ch => {
+    if ((charErr[ch] || 0) > 0) {
+      charWeights[ch] = Math.min((charWeights[ch] || 1) + 2, 10);
+    } else if ((charWeights[ch] || 1) > 1) {
+      charWeights[ch] = Math.max(1, charWeights[ch] - 1);
+    }
+  });
+
+  // Bigram weights — boost errored transitions, decay clean ones
+  const allBigrams = new Set([...Object.keys(bigramWeights), ...Object.keys(bigramErr)]);
+  allBigrams.forEach(bg => {
+    if ((bigramErr[bg] || 0) > 0) {
+      bigramWeights[bg] = Math.min((bigramWeights[bg] || 1) + 2, 10);
+    } else if ((bigramWeights[bg] || 1) > 1) {
+      bigramWeights[bg] = Math.max(1, bigramWeights[bg] - 1);
+    }
+  });
 }
 
 function getSimilarWords(word) {
@@ -365,9 +462,9 @@ function getSimilarWords(word) {
 
 function updateWeights() {
   if (state.wordStats.length === 0) return;
-  const avgTime = calcAvgWordTime();
+  const slow = slowestWords();
   state.wordStats.forEach(s => {
-    if (countErrors(s.typed, s.word) > 0 || s.timeMs > avgTime * 1.5) {
+    if (countErrors(s.typed, s.word) > 0 || slow.has(s.word)) {
       weights[s.word] = Math.min((weights[s.word] || 1) + 2, 10);
       getSimilarWords(s.word).forEach(w => {
         weights[w] = Math.min((weights[w] || 1) + 1, 10);
@@ -381,6 +478,8 @@ function updateWeights() {
 function showResults(wpm, acc, weakWords) {
   document.getElementById('result-wpm').textContent = wpm;
   document.getElementById('result-acc').textContent = acc + '%';
+  document.querySelector('.weak-words-heading').textContent =
+    state.mode === 'chars' ? 'weak chars' : 'weak words';
   const list = document.getElementById('weak-words-list');
   list.textContent = '';
   if (weakWords.length === 0) {
@@ -408,9 +507,9 @@ function endRound() {
   }
   const wpm = calcWpm();
   const acc = calcAcc();
-  const weakWords = getWeakWords();
-  updateWeights();
-  showResults(wpm, acc, weakWords);
+  const weakItems = state.mode === 'chars' ? getWeakChars() : getWeakWords();
+  if (state.mode === 'chars') updateCharWeights(); else updateWeights();
+  showResults(wpm, acc, weakItems);
 }
 
 // ── Event: next round (same mode + value, adapted weights) ────

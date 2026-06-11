@@ -104,6 +104,7 @@ function startRound(mode, value) {
     timerInterval: null,
     timeLeft: mode === 'time' ? value : null,
     wordStats: [],
+    roundEnded: false,
   };
   renderWords();
   showScreen('screen-typing');

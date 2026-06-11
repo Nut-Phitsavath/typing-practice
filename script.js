@@ -154,7 +154,7 @@ function renderWords() {
 }
 
 function setCurrentWord() {
-  document.querySelectorAll('.word').forEach((el, i) => {
+  document.querySelectorAll('#words-display .word').forEach((el, i) => {
     el.classList.toggle('current', i === state.currentIndex);
   });
 }
@@ -208,17 +208,15 @@ function advanceWord(typed) {
 
   state.currentIndex++;
 
-  if (state.mode === 'words' && state.currentIndex >= state.words.length) {
+  if (state.currentIndex >= state.words.length) {
     endRound();
     return;
   }
 
-  if (state.currentIndex < state.words.length) {
-    setCurrentWord();
-    updateCurrentWord('');
-    scrollWordsDisplay();
-    state.wordStartTime = performance.now();
-  }
+  setCurrentWord();
+  updateCurrentWord('');
+  scrollWordsDisplay();
+  state.wordStartTime = performance.now();
 }
 
 function handleInput(e) {
@@ -226,7 +224,7 @@ function handleInput(e) {
   if (typed.includes(' ')) {
     const word = typed.trim();
     e.target.value = '';
-    advanceWord(word);
+    if (word.length > 0) advanceWord(word);
     return;
   }
   updateCurrentWord(typed);

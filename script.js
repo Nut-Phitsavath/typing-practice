@@ -1,0 +1,66 @@
+'use strict';
+
+// ── Word Bank ─────────────────────────────────────────────────
+const WORDS = [
+  "the","be","to","of","and","a","in","that","have","it",
+  "for","not","on","with","he","as","you","do","at","this",
+  "but","his","by","from","they","we","say","her","she","or",
+  "an","will","my","one","all","would","there","their","what","so",
+  "up","out","if","about","who","get","which","go","me","when",
+  "make","can","like","time","no","just","him","know","take","people",
+  "into","year","your","good","some","could","them","see","other","than",
+  "then","now","look","only","come","its","over","think","also","back",
+  "after","use","two","how","our","work","first","well","way","even",
+  "new","want","because","any","these","give","day","most","us","great",
+  "between","need","large","often","hand","high","place","hold","turn","face",
+  "water","long","both","show","feel","house","still","move","live",
+  "world","school","never","below","above","while","might","found","much","ask",
+  "point","play","number","together","food","keep","child","begin",
+  "walk","example","paper","group","always","music","those",
+  "book","letter","until","river","car","feet","care","second",
+  "enough","plain","young","ready","ever","red","list",
+  "talk","bird","soon","body","dog","family","leave","song",
+  "door","black","open","seem","carry","hear","stop","without","later","miss",
+  "idea","eat","watch","farm","lead","light","voice","power","town",
+  "fine","drive","front","teach","week","final","gave","green",
+  "quick","warm","free","minute","strong","special","behind",
+  "clear","produce","fact","street","nothing","course","stay",
+  "wheel","full","blue","object","decide","deep","moon","island",
+  "system","busy","record","boat","common","gold","possible","plane",
+  "stand","own","page","answer","grow","study","learn","plant",
+  "cover","sun","state","eye","last","real","few","north","white",
+  "almost","mountain","cut","sometimes","being","life","true","every",
+  "near","add","country","tree","start","city","earth","thought","head",
+  "under","story","left","close","something","next","hard","run",
+  "important","side","mile","night","sea","began","took","four",
+  "once","late","far","indian","girl","let","cut","young","simple",
+  "together","got","often","those","both","paper","along","might",
+  "family","side","feet","night","walk","sea","grew","river","four",
+  "second","stop","without","hear","once","book","miss","enough","eat",
+  "face","watch","idea","lead","light","voice","power","town","fine",
+  "week","gave","green","warm","free","strong","special","behind",
+  "clear","fact","street","nothing","stay","full","blue","deep","moon",
+  "system","record","common","possible","stand","page","answer","grow",
+  "learn","cover","sun","eye","last","real","north","white","life","true"
+];
+
+// ── Session-persistent weights (survive across rounds) ────────
+const weights = {};
+
+// ── Weighted random selection ─────────────────────────────────
+function selectWords(count) {
+  const totalWeight = WORDS.reduce((sum, w) => sum + (weights[w] || 1), 0);
+  const result = [];
+  for (let i = 0; i < count; i++) {
+    let rand = Math.random() * totalWeight;
+    for (const w of WORDS) {
+      rand -= (weights[w] || 1);
+      if (rand <= 0) {
+        result.push(w);
+        break;
+      }
+    }
+    if (result.length < i + 1) result.push(WORDS[0]);
+  }
+  return result;
+}

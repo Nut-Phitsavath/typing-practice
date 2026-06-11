@@ -138,3 +138,98 @@ document.addEventListener('keydown', e => {
 document.getElementById('screen-typing').addEventListener('click', () => {
   document.getElementById('typing-input').focus();
 });
+
+// ── Word display ──────────────────────────────────────────────
+function renderWords() {
+  const display = document.getElementById('words-display');
+  display.style.transform = 'translateY(0)';
+  display.innerHTML = state.words
+    .map((word, i) => {
+      const chars = word.split('').map(c => `<span class="char">${c}</span>`).join('');
+      return `<span class="word" data-index="${i}">${chars}</span>`;
+    })
+    .join('');
+  setCurrentWord();
+  updateCurrentWord('');
+}
+
+function setCurrentWord() {
+  document.querySelectorAll('.word').forEach((el, i) => {
+    el.classList.toggle('current', i === state.currentIndex);
+  });
+}
+
+function updateCurrentWord(typed) {
+  const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  if (!wordEl) return;
+  const word = state.words[state.currentIndex];
+  const chars = wordEl.querySelectorAll('.char');
+  chars.forEach((charEl, i) => {
+    charEl.className = 'char';
+    if (i < typed.length) {
+      charEl.classList.add(typed[i] === word[i] ? 'correct' : 'incorrect');
+    }
+    if (i === typed.length) charEl.classList.add('cursor-before');
+  });
+  if (typed.length >= word.length && chars.length > 0) {
+    chars[chars.length - 1].classList.add('cursor-after');
+  }
+}
+
+function scrollWordsDisplay() {
+  const display = document.getElementById('words-display');
+  const el = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  if (!el) return;
+  display.style.transform = `translateY(-${el.offsetTop}px)`;
+}
+
+// ── Input handling ────────────────────────────────────────────
+function countErrors(typed, word) {
+  let errors = 0;
+  const len = Math.max(typed.length, word.length);
+  for (let i = 0; i < len; i++) {
+    if ((typed[i] || '') !== (word[i] || '')) errors++;
+  }
+  return errors;
+}
+
+function advanceWord(typed) {
+  const word = state.words[state.currentIndex];
+  const timeMs = performance.now() - state.wordStartTime;
+  const errors = countErrors(typed, word);
+
+  state.wordStats.push({ word, errors, timeMs });
+
+  const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  if (wordEl) {
+    wordEl.classList.remove('current');
+    wordEl.classList.add(errors === 0 ? 'done-correct' : 'done-incorrect');
+  }
+
+  state.currentIndex++;
+
+  if (state.mode === 'words' && state.currentIndex >= state.words.length) {
+    endRound();
+    return;
+  }
+
+  if (state.currentIndex < state.words.length) {
+    setCurrentWord();
+    updateCurrentWord('');
+    scrollWordsDisplay();
+    state.wordStartTime = performance.now();
+  }
+}
+
+function handleInput(e) {
+  const typed = e.target.value;
+  if (typed.includes(' ')) {
+    const word = typed.trim();
+    e.target.value = '';
+    advanceWord(word);
+    return;
+  }
+  updateCurrentWord(typed);
+}
+
+document.getElementById('typing-input').addEventListener('input', handleInput);

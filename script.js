@@ -148,8 +148,9 @@ function renderWords() {
   display.style.transform = 'translateY(0)';
   display.innerHTML = state.words
     .map((word, i) => {
+      const isWeak = (weights[word] || 1) > 1;
       const chars = word.split('').map(c => `<span class="char">${c}</span>`).join('');
-      return `<span class="word" data-index="${i}">${chars}</span>`;
+      return `<span class="word${isWeak ? ' weak' : ''}" data-index="${i}">${chars}</span>`;
     })
     .join('');
   setCurrentWord();
@@ -189,9 +190,8 @@ function scrollWordsDisplay() {
 // ── Input handling ────────────────────────────────────────────
 function countErrors(typed, word) {
   let errors = 0;
-  const len = Math.max(typed.length, word.length);
-  for (let i = 0; i < len; i++) {
-    if ((typed[i] || '') !== (word[i] || '')) errors++;
+  for (let i = 0; i < word.length; i++) {
+    if ((typed[i] || '') !== word[i]) errors++;
   }
   return errors;
 }
@@ -201,12 +201,13 @@ function advanceWord(typed) {
   const timeMs = performance.now() - state.wordStartTime;
   const errors = countErrors(typed, word);
 
-  state.wordStats.push({ word, errors, timeMs });
+  state.wordStats.push({ word, typed, timeMs });
 
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
   if (wordEl) {
     wordEl.classList.remove('current');
     wordEl.classList.add(errors === 0 ? 'done-correct' : 'done-incorrect');
+    wordEl.querySelectorAll('.char').forEach(c => c.classList.remove('cursor-before', 'cursor-after'));
   }
 
   state.currentIndex++;
@@ -232,6 +233,13 @@ function handleInput(e) {
     return;
   }
   updateCurrentWord(typed);
+  // Auto-submit the last word in words mode once fully typed (no space needed)
+  if (state.mode === 'words' &&
+      state.currentIndex === state.words.length - 1 &&
+      typed.length >= state.words[state.currentIndex].length) {
+    e.target.value = '';
+    advanceWord(typed);
+  }
 }
 
 document.getElementById('typing-input').addEventListener('input', handleInput);
@@ -253,19 +261,29 @@ function tickTimer() {
 
 // ── Results ───────────────────────────────────────────────────
 function calcWpm() {
-  const elapsed = (performance.now() - state.roundStartTime) / 60000;
-  if (elapsed === 0) return 0;
-  if (state.mode === 'words') {
-    return Math.round(state.wordStats.length / elapsed);
-  }
-  return Math.round(state.wordStats.length / (state.value / 60));
+  let correctChars = 0;
+  state.wordStats.forEach(({ typed, word }) => {
+    for (let i = 0; i < word.length; i++) {
+      if ((typed[i] || '') === word[i]) correctChars++;
+    }
+  });
+  const minutes = state.mode === 'words'
+    ? (performance.now() - state.roundStartTime) / 60000
+    : state.value / 60;
+  if (minutes === 0) return 0;
+  return Math.round(correctChars / 5 / minutes);
 }
 
 function calcAcc() {
   if (state.wordStats.length === 0) return 100;
-  const totalExpected = state.wordStats.reduce((sum, s) => sum + s.word.length, 0);
-  const totalErrors = state.wordStats.reduce((sum, s) => sum + s.errors, 0);
-  return Math.round(Math.max(0, (totalExpected - totalErrors) / totalExpected * 100));
+  let correct = 0, total = 0;
+  state.wordStats.forEach(({ typed, word }) => {
+    total += word.length;
+    for (let i = 0; i < word.length; i++) {
+      if ((typed[i] || '') === word[i]) correct++;
+    }
+  });
+  return total === 0 ? 100 : Math.round(correct / total * 100);
 }
 
 function calcAvgWordTime() {
@@ -278,17 +296,39 @@ function getWeakWords() {
   const avgTime = calcAvgWordTime();
   return [...new Set(
     state.wordStats
-      .filter(s => s.errors > 0 || s.timeMs > avgTime * 1.5)
+      .filter(s => countErrors(s.typed, s.word) > 0 || s.timeMs > avgTime * 1.5)
       .map(s => s.word)
   )];
+}
+
+function getSimilarWords(word) {
+  const all = [...new Set(WORDS)];
+  const prefix2 = word.slice(0, 2);
+  const suffix2 = word.slice(-2);
+  const trigrams = new Set();
+  for (let i = 0; i <= word.length - 3; i++) {
+    trigrams.add(word.slice(i, i + 3));
+  }
+  return all.filter(w => {
+    if (w === word) return false;
+    if (word.length >= 2 && w.startsWith(prefix2)) return true;
+    if (word.length >= 2 && w.endsWith(suffix2)) return true;
+    for (let i = 0; i <= w.length - 3; i++) {
+      if (trigrams.has(w.slice(i, i + 3))) return true;
+    }
+    return false;
+  });
 }
 
 function updateWeights() {
   if (state.wordStats.length === 0) return;
   const avgTime = calcAvgWordTime();
   state.wordStats.forEach(s => {
-    if (s.errors > 0 || s.timeMs > avgTime * 1.5) {
+    if (countErrors(s.typed, s.word) > 0 || s.timeMs > avgTime * 1.5) {
       weights[s.word] = Math.min((weights[s.word] || 1) + 2, 10);
+      getSimilarWords(s.word).forEach(w => {
+        weights[w] = Math.min((weights[w] || 1) + 1, 10);
+      });
     }
   });
 }

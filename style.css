@@ -5,14 +5,15 @@
 }
 
 :root {
-  --bg: #323437;
-  --bg-secondary: #2c2e31;
-  --text-muted: #646669;
-  --text-main: #d1d0c5;
-  --correct: #6ca36c;
-  --incorrect: #ca4754;
-  --caret: #e2b714;
-  --accent: #e2b714;
+  --bg: #1e1710;
+  --bg-secondary: #2b2115;
+  --text-muted: #7a6450;
+  --text-main: #d4b896;
+  --correct: #4f8fbe;
+  --incorrect: #c05848;
+  --caret: #5aa0d0;
+  --accent: #5aa0d0;
+  --weak: #c8a050;
   --font: 'JetBrains Mono', monospace;
 }
 
@@ -137,15 +138,20 @@ header h1 {
   position: relative;
 }
 
-.word.current .char {
-  color: var(--text-main);
-}
-
 .char.correct {
   color: var(--correct);
 }
 
 .char.incorrect {
+  color: var(--incorrect);
+}
+
+/* higher specificity to beat .word.current .char (0,3,0) */
+.word.current .char.correct {
+  color: var(--correct);
+}
+
+.word.current .char.incorrect {
   color: var(--incorrect);
 }
 
@@ -183,6 +189,19 @@ header h1 {
   .char.cursor-after::after {
     animation: none;
   }
+}
+
+/* Weak words — flagged by adaptive system */
+.word.weak .char {
+  color: var(--weak);
+}
+
+.word.weak .char.correct {
+  color: var(--correct);
+}
+
+.word.weak .char.incorrect {
+  color: var(--incorrect);
 }
 
 /* Completed words */

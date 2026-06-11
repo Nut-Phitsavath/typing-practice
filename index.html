@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>typing practice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>typing practice</h1>
+    </header>
+
+    <!-- Mode selector -->
+    <div id="screen-mode" class="screen active">
+      <div class="mode-section">
+        <span class="mode-label">words</span>
+        <div class="mode-options">
+          <button class="mode-btn" data-mode="words" data-value="10">10</button>
+          <button class="mode-btn" data-mode="words" data-value="25">25</button>
+          <button class="mode-btn" data-mode="words" data-value="50">50</button>
+        </div>
+      </div>
+      <div class="mode-section">
+        <span class="mode-label">time</span>
+        <div class="mode-options">
+          <button class="mode-btn" data-mode="time" data-value="30">30</button>
+          <button class="mode-btn" data-mode="time" data-value="60">60</button>
+          <button class="mode-btn" data-mode="time" data-value="120">120</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing screen -->
+    <div id="screen-typing" class="screen">
+      <div id="timer-display"></div>
+      <div id="words-container">
+        <div id="words-display"></div>
+      </div>
+      <input
+        id="typing-input"
+        type="text"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        tabindex="1"
+      >
+      <div id="restart-hint">esc — restart</div>
+    </div>
+
+    <!-- Results screen -->
+    <div id="screen-results" class="screen">
+      <div id="results-stats">
+        <div class="stat">
+          <span class="stat-value" id="result-wpm">0</span>
+          <span class="stat-label">wpm</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="result-acc">0</span>
+          <span class="stat-label">acc</span>
+        </div>
+      </div>
+      <div id="weak-words-section">
+        <p class="weak-words-heading">weak words</p>
+        <div id="weak-words-list"></div>
+      </div>
+      <div class="results-actions">
+        <button id="next-round-btn">next round</button>
+        <button id="change-mode-btn">change mode</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

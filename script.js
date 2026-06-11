@@ -62,8 +62,8 @@ const HAND_MODES = new Set(['chars','left','right']);
 // ── Keyboard visual ───────────────────────────────────────────
 const KEYBOARD_ROWS = [
   { keys: ['q','w','e','r','t','y','u','i','o','p'], offset: 0  },
-  { keys: ['a','s','d','f','g','h','j','k','l'],     offset: 16 },
-  { keys: ['z','x','c','v','b','n','m'],             offset: 32 },
+  { keys: ['a','s','d','f','g','h','j','k','l'],     offset: 20 },
+  { keys: ['z','x','c','v','b','n','m'],             offset: 40 },
 ];
 
 // Finger index 0-7: L-pinky, L-ring, L-middle, L-index, R-index, R-middle, R-ring, R-pinky
@@ -96,7 +96,7 @@ function buildKeyboard() {
   });
   const spaceRow = document.createElement('div');
   spaceRow.className = 'kb-row';
-  spaceRow.style.paddingLeft = '72px';
+  spaceRow.style.paddingLeft = '90px';
   const spaceEl = document.createElement('div');
   spaceEl.className = 'kb-key kb-space';
   spaceEl.dataset.key = ' ';
@@ -289,6 +289,9 @@ function setCurrentWord() {
   });
 }
 
+const MAX_EXTRA = 15;
+let _caretWordIndex = -1;
+
 function updateCurrentWord(typed) {
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
   if (!wordEl) return;
@@ -302,29 +305,77 @@ function updateCurrentWord(typed) {
     if (i < typed.length) {
       charEl.classList.add(typed[i] === word[i] ? 'correct' : 'incorrect');
     }
-    if (i === typed.length) charEl.classList.add('cursor-before');
   });
 
   if (typed.length > word.length) {
-    for (let i = word.length; i < typed.length; i++) {
+    const cap = Math.min(typed.length, word.length + MAX_EXTRA);
+    for (let i = word.length; i < cap; i++) {
       const span = document.createElement('span');
       span.className = 'char incorrect extra';
       span.textContent = typed[i];
       wordEl.appendChild(span);
     }
-    wordEl.lastElementChild.classList.add('cursor-after');
-  } else if (typed.length === word.length && chars.length > 0) {
-    chars[chars.length - 1].classList.add('cursor-after');
   }
 
+  updateCaret(typed);
   updateKeyHighlight(typed.length < word.length ? word[typed.length] : ' ');
+}
+
+function updateCaret(typed) {
+  const caretEl = document.getElementById('caret');
+  const wordEl  = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  const container = document.getElementById('words-container');
+  if (!caretEl) return;
+
+  if (!wordEl || !container) { caretEl.style.opacity = '0'; return; }
+  caretEl.style.opacity = '';
+
+  const instant = state.currentIndex !== _caretWordIndex;
+  _caretWordIndex = state.currentIndex;
+
+  const chars  = wordEl.querySelectorAll('.char');
+  const extras = wordEl.querySelectorAll('.extra');
+
+  let targetEl, afterTarget;
+  if (typed.length < chars.length) {
+    targetEl    = chars[typed.length];
+    afterTarget = false;
+  } else {
+    const all   = [...chars, ...extras];
+    targetEl    = all[all.length - 1] || chars[chars.length - 1];
+    afterTarget = true;
+  }
+  if (!targetEl) return;
+
+  const cRect = targetEl.getBoundingClientRect();
+  const pRect = container.getBoundingClientRect();
+  const x = (afterTarget ? cRect.right : cRect.left) - pRect.left;
+  const y = cRect.top - pRect.top;
+
+  if (instant) {
+    caretEl.style.transition = 'none';
+    void caretEl.offsetHeight;
+  }
+  caretEl.style.height    = cRect.height + 'px';
+  caretEl.style.transform = `translate(${x}px, ${y}px)`;
+  if (instant) requestAnimationFrame(() => { caretEl.style.transition = ''; });
+}
+
+function getLineHeight() {
+  const words = document.querySelectorAll('#words-display .word');
+  for (let i = 1; i < words.length; i++) {
+    if (words[i].offsetTop > words[0].offsetTop) return words[i].offsetTop;
+  }
+  return parseFloat(getComputedStyle(document.getElementById('words-display')).fontSize) * 1.8;
 }
 
 function scrollWordsDisplay() {
   const display = document.getElementById('words-display');
-  const el = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
-  if (!el) return;
-  display.style.transform = `translateY(-${el.offsetTop}px)`;
+  const wordEl  = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  if (!wordEl) return;
+  const lineH        = getLineHeight();
+  const targetScroll = Math.max(0, wordEl.offsetTop - lineH);
+  display.style.transform = `translateY(-${targetScroll}px)`;
 }
 
 // ── Input handling ────────────────────────────────────────────
@@ -348,7 +399,6 @@ function advanceWord(typed) {
     wordEl.querySelectorAll('.extra').forEach(el => el.remove());
     wordEl.classList.remove('current');
     wordEl.classList.add(errors === 0 ? 'done-correct' : 'done-incorrect');
-    wordEl.querySelectorAll('.char').forEach(c => c.classList.remove('cursor-before', 'cursor-after'));
   }
   updateLiveWpm();
 
@@ -362,8 +412,8 @@ function advanceWord(typed) {
 
   state.prevInputLen = 0;
   setCurrentWord();
-  updateCurrentWord('');
   scrollWordsDisplay();
+  updateCurrentWord('');
   state.wordStartTime = performance.now();
 }
 
@@ -398,7 +448,19 @@ function handleInput(e) {
       e.target.value = trimmed;
       state.prevInputLen = trimmed.length;
       updateCurrentWord(trimmed);
+      const errWordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+      if (errWordEl) {
+        errWordEl.classList.remove('shake');
+        void errWordEl.offsetHeight;
+        errWordEl.classList.add('shake');
+        errWordEl.addEventListener('animationend', () => errWordEl.classList.remove('shake'), { once: true });
+      }
     }
+    return;
+  }
+  // Cap extra characters
+  if (typed.length > state.words[state.currentIndex].length + MAX_EXTRA) {
+    e.target.value = typed.slice(0, state.words[state.currentIndex].length + MAX_EXTRA);
     return;
   }
   updateCurrentWord(typed);
@@ -411,6 +473,27 @@ function handleInput(e) {
 }
 
 document.getElementById('typing-input').addEventListener('input', handleInput);
+
+// Backspace on empty input → restore previous word
+document.getElementById('typing-input').addEventListener('keydown', (e) => {
+  if (e.key !== 'Backspace') return;
+  const input = e.target;
+  if (input.value !== '' || state.currentIndex === 0 || !state.wordStats.length) return;
+
+  e.preventDefault();
+  const prev = state.wordStats.pop();
+  state.currentIndex--;
+
+  const prevWordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  if (prevWordEl) prevWordEl.classList.remove('done-correct', 'done-incorrect');
+
+  setCurrentWord();
+  scrollWordsDisplay();
+  input.value          = prev.typed;
+  state.prevInputLen   = prev.typed.length;
+  updateCurrentWord(prev.typed);
+  state.wordStartTime  = performance.now();
+});
 
 // ── Audio ─────────────────────────────────────────────────────
 let _audioCtx = null;
@@ -644,6 +727,8 @@ function endRound() {
     if (HAND_MODES.has(state.mode)) updateCharWeights(); else updateWeights();
   }
   updateKeyHighlight(null);
+  const caretEl = document.getElementById('caret');
+  if (caretEl) caretEl.style.opacity = '0';
   showResults(wpm, acc, weakItems);
 }
 

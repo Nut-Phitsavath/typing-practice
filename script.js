@@ -247,3 +247,78 @@ function tickTimer() {
     endRound();
   }
 }
+
+// ── Results ───────────────────────────────────────────────────
+function calcWpm() {
+  const elapsed = (performance.now() - state.roundStartTime) / 60000;
+  if (elapsed === 0) return 0;
+  if (state.mode === 'words') {
+    return Math.round(state.wordStats.length / elapsed);
+  }
+  return Math.round(state.wordStats.length / (state.value / 60));
+}
+
+function calcAcc() {
+  if (state.wordStats.length === 0) return 100;
+  const totalExpected = state.wordStats.reduce((sum, s) => sum + s.word.length, 0);
+  const totalErrors = state.wordStats.reduce((sum, s) => sum + s.errors, 0);
+  return Math.round(Math.max(0, (totalExpected - totalErrors) / totalExpected * 100));
+}
+
+function getWeakWords() {
+  if (state.wordStats.length === 0) return [];
+  const avgTime = state.wordStats.reduce((sum, s) => sum + s.timeMs, 0) / state.wordStats.length;
+  return [...new Set(
+    state.wordStats
+      .filter(s => s.errors > 0 || s.timeMs > avgTime * 1.5)
+      .map(s => s.word)
+  )];
+}
+
+function updateWeights() {
+  if (state.wordStats.length === 0) return;
+  const avgTime = state.wordStats.reduce((sum, s) => sum + s.timeMs, 0) / state.wordStats.length;
+  state.wordStats.forEach(s => {
+    if (s.errors > 0 || s.timeMs > avgTime * 1.5) {
+      weights[s.word] = (weights[s.word] || 1) + 2;
+    }
+  });
+}
+
+function showResults(wpm, acc, weakWords) {
+  document.getElementById('result-wpm').textContent = wpm;
+  document.getElementById('result-acc').textContent = acc + '%';
+  const list = document.getElementById('weak-words-list');
+  if (weakWords.length === 0) {
+    list.innerHTML = '<span style="color:var(--text-muted);font-size:0.85rem">none — great job!</span>';
+  } else {
+    list.innerHTML = weakWords
+      .map(w => `<span class="weak-word-tag">${w}</span>`)
+      .join('');
+  }
+  showScreen('screen-results');
+}
+
+function endRound() {
+  if (state.roundEnded) return;
+  state.roundEnded = true;
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+  const wpm = calcWpm();
+  const acc = calcAcc();
+  const weakWords = getWeakWords();
+  updateWeights();
+  showResults(wpm, acc, weakWords);
+}
+
+// ── Event: next round (same mode + value, adapted weights) ────
+document.getElementById('next-round-btn').addEventListener('click', () => {
+  startRound(state.mode, state.value);
+});
+
+// ── Event: change mode ────────────────────────────────────────
+document.getElementById('change-mode-btn').addEventListener('click', () => {
+  showScreen('screen-mode');
+});

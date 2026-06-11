@@ -65,3 +65,79 @@ function selectWords(count) {
   }
   return result;
 }
+
+// ── State ─────────────────────────────────────────────────────
+let state = {
+  mode: null,
+  value: null,
+  words: [],
+  currentIndex: 0,
+  wordStartTime: 0,
+  roundStartTime: 0,
+  timerInterval: null,
+  timeLeft: null,
+  wordStats: [],
+};
+
+// ── Screen routing ────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-typing') {
+    document.getElementById('typing-input').focus();
+  }
+}
+
+// ── Round setup ───────────────────────────────────────────────
+function startRound(mode, value) {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+  }
+  state = {
+    mode,
+    value,
+    words: selectWords(mode === 'words' ? value : 250),
+    currentIndex: 0,
+    wordStartTime: 0,
+    roundStartTime: 0,
+    timerInterval: null,
+    timeLeft: mode === 'time' ? value : null,
+    wordStats: [],
+  };
+  renderWords();
+  showScreen('screen-typing');
+  const input = document.getElementById('typing-input');
+  input.value = '';
+  input.focus();
+  state.roundStartTime = performance.now();
+  state.wordStartTime = performance.now();
+  if (mode === 'time') {
+    updateTimerDisplay();
+    state.timerInterval = setInterval(tickTimer, 200);
+  } else {
+    document.getElementById('timer-display').textContent = '';
+  }
+}
+
+// ── Event: mode buttons ───────────────────────────────────────
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    startRound(btn.dataset.mode, parseInt(btn.dataset.value, 10));
+  });
+});
+
+// ── Event: Escape — return to mode selector ───────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (state.timerInterval) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
+    showScreen('screen-mode');
+  }
+});
+
+// ── Event: click typing area to re-focus input ────────────────
+document.getElementById('screen-typing').addEventListener('click', () => {
+  document.getElementById('typing-input').focus();
+});

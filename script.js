@@ -49,7 +49,11 @@ const weights = {};
 const charWeights = {};   // first-char selection weights for chars mode
 const bigramWeights = {}; // transition weights: how hard is char-pair "ab", "th", etc.
 
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
+const ALPHABET   = 'abcdefghijklmnopqrstuvwxyz'.split('');
+const LEFT_HAND  = ['q','w','e','r','t','a','s','d','f','g','z','x','c','v','b'];
+const RIGHT_HAND = ['y','u','i','o','p','h','j','k','l','n','m'];
+
+const HAND_MODES = new Set(['chars','left','right']);
 
 // ── Weighted random selection (without replacement within a round) ──
 function selectWords(count) {
@@ -71,26 +75,26 @@ function selectWords(count) {
 }
 
 // ── Char mode word generator (bigram-based) ───────────────────
-function weightedCharPick(prev) {
+function weightedCharPick(prev, alpha) {
   if (prev === null) {
-    const total = ALPHABET.reduce((s, c) => s + (charWeights[c] || 1), 0);
+    const total = alpha.reduce((s, c) => s + (charWeights[c] || 1), 0);
     let r = Math.random() * total;
-    for (const c of ALPHABET) { r -= (charWeights[c] || 1); if (r <= 0) return c; }
-    return ALPHABET[25];
+    for (const c of alpha) { r -= (charWeights[c] || 1); if (r <= 0) return c; }
+    return alpha[alpha.length - 1];
   }
-  // Next char weighted by bigram difficulty: prev→?
-  const total = ALPHABET.reduce((s, c) => s + (bigramWeights[prev + c] || 1), 0);
+  const total = alpha.reduce((s, c) => s + (bigramWeights[prev + c] || 1), 0);
   let r = Math.random() * total;
-  for (const c of ALPHABET) { r -= (bigramWeights[prev + c] || 1); if (r <= 0) return c; }
-  return ALPHABET[25];
+  for (const c of alpha) { r -= (bigramWeights[prev + c] || 1); if (r <= 0) return c; }
+  return alpha[alpha.length - 1];
 }
 
-function generateCharWords(count) {
+function generateCharWords(count, alpha) {
+  alpha = alpha || ALPHABET;
   const words = [];
   for (let i = 0; i < count; i++) {
-    const len = 4 + Math.floor(Math.random() * 4); // 4–7 chars
+    const len = 4 + Math.floor(Math.random() * 4);
     let word = '', prev = null;
-    while (word.length < len) { prev = weightedCharPick(prev); word += prev; }
+    while (word.length < len) { prev = weightedCharPick(prev, alpha); word += prev; }
     words.push(word);
   }
   return words;
@@ -127,8 +131,9 @@ function startRound(mode, value) {
   state = {
     mode,
     value,
-    words: mode === 'chars'
-      ? generateCharWords(value)
+    words: mode === 'chars' ? generateCharWords(value, ALPHABET)
+      : mode === 'left'  ? generateCharWords(value, LEFT_HAND)
+      : mode === 'right' ? generateCharWords(value, RIGHT_HAND)
       : selectWords(mode === 'words' ? value : Math.ceil(value / 60 * 300)),
     currentIndex: 0,
     wordStartTime: now,
@@ -194,7 +199,7 @@ function renderWords() {
   display.style.transform = 'translateY(0)';
   display.innerHTML = state.words
     .map((word, i) => {
-      const isWeak = state.mode !== 'chars' && (weights[word] || 1) > 1;
+      const isWeak = !HAND_MODES.has(state.mode) && (weights[word] || 1) > 1;
       const chars = word.split('').map(c => `<span class="char">${c}</span>`).join('');
       return `<span class="word${isWeak ? ' weak' : ''}" data-index="${i}">${chars}</span>`;
     })
@@ -272,7 +277,7 @@ function advanceWord(typed) {
 
   state.currentIndex++;
 
-  if ((state.mode === 'words' || state.mode === 'chars') && state.currentIndex >= state.words.length) {
+  if ((state.mode === 'words' || HAND_MODES.has(state.mode)) && state.currentIndex >= state.words.length) {
     endRound();
     return;
   }
@@ -313,7 +318,7 @@ function handleInput(e) {
     return;
   }
   updateCurrentWord(typed);
-  if ((state.mode === 'words' || state.mode === 'chars') &&
+  if ((state.mode === 'words' || HAND_MODES.has(state.mode)) &&
       state.currentIndex === state.words.length - 1 &&
       typed.length >= state.words[state.currentIndex].length) {
     e.target.value = '';
@@ -366,9 +371,9 @@ function calcWpm() {
       if ((typed[i] || '') === word[i]) correctChars++;
     }
   });
-  const minutes = state.mode === 'words'
-    ? (performance.now() - state.roundStartTime) / 60000
-    : state.value / 60;
+  const minutes = state.mode === 'time'
+    ? state.value / 60
+    : (performance.now() - state.roundStartTime) / 60000;
   if (minutes === 0) return 0;
   return Math.round(correctChars / 5 / minutes);
 }
@@ -478,8 +483,9 @@ function updateWeights() {
 function showResults(wpm, acc, weakWords) {
   document.getElementById('result-wpm').textContent = wpm;
   document.getElementById('result-acc').textContent = acc + '%';
+  const headings = { chars: 'weak chars', left: 'weak chars (left hand)', right: 'weak chars (right hand)' };
   document.querySelector('.weak-words-heading').textContent =
-    state.mode === 'chars' ? 'weak chars' : 'weak words';
+    headings[state.mode] || 'weak words';
   const list = document.getElementById('weak-words-list');
   list.textContent = '';
   if (weakWords.length === 0) {
@@ -507,8 +513,8 @@ function endRound() {
   }
   const wpm = calcWpm();
   const acc = calcAcc();
-  const weakItems = state.mode === 'chars' ? getWeakChars() : getWeakWords();
-  if (state.mode === 'chars') updateCharWeights(); else updateWeights();
+  const weakItems = HAND_MODES.has(state.mode) ? getWeakChars() : getWeakWords();
+  if (HAND_MODES.has(state.mode)) updateCharWeights(); else updateWeights();
   showResults(wpm, acc, weakItems);
 }
 

@@ -59,6 +59,63 @@ const RIGHT_HAND = ['y','u','i','o','p','h','j','k','l','n','m'];
 
 const HAND_MODES = new Set(['chars','left','right']);
 
+// ── Keyboard visual ───────────────────────────────────────────
+const KEYBOARD_ROWS = [
+  { keys: ['q','w','e','r','t','y','u','i','o','p'], offset: 0  },
+  { keys: ['a','s','d','f','g','h','j','k','l'],     offset: 16 },
+  { keys: ['z','x','c','v','b','n','m'],             offset: 32 },
+];
+
+// Finger index 0-7: L-pinky, L-ring, L-middle, L-index, R-index, R-middle, R-ring, R-pinky
+const KEY_FINGER = {
+  q:0, a:0, z:0,
+  w:1, s:1, x:1,
+  e:2, d:2, c:2,
+  r:3, f:3, v:3, t:3, g:3, b:3,
+  y:4, h:4, n:4, u:4, j:4, m:4,
+  i:5, k:5,
+  o:6, l:6,
+  p:7,
+};
+
+function buildKeyboard() {
+  const display = document.getElementById('keyboard-display');
+  KEYBOARD_ROWS.forEach(({ keys, offset }) => {
+    const row = document.createElement('div');
+    row.className = 'kb-row';
+    row.style.paddingLeft = offset + 'px';
+    keys.forEach(key => {
+      const el = document.createElement('div');
+      el.className = 'kb-key';
+      el.dataset.key = key;
+      if (KEY_FINGER[key] !== undefined) el.dataset.finger = KEY_FINGER[key];
+      el.textContent = key;
+      row.appendChild(el);
+    });
+    display.appendChild(row);
+  });
+  const spaceRow = document.createElement('div');
+  spaceRow.className = 'kb-row';
+  spaceRow.style.paddingLeft = '72px';
+  const spaceEl = document.createElement('div');
+  spaceEl.className = 'kb-key kb-space';
+  spaceEl.dataset.key = ' ';
+  spaceEl.textContent = 'space';
+  spaceRow.appendChild(spaceEl);
+  display.appendChild(spaceRow);
+}
+
+function updateKeyHighlight(nextChar) {
+  document.querySelectorAll('.kb-key.kb-active').forEach(k => k.classList.remove('kb-active'));
+  if (!nextChar) return;
+  const target = nextChar.toLowerCase();
+  document.querySelectorAll('.kb-key').forEach(k => {
+    if (k.dataset.key === target) k.classList.add('kb-active');
+  });
+}
+
+buildKeyboard();
+
 // ── Weighted random selection (without replacement within a round) ──
 function selectWords(count) {
   let pool = [...new Set(WORDS)]; // deduplicate on each call
@@ -259,6 +316,8 @@ function updateCurrentWord(typed) {
   } else if (typed.length === word.length && chars.length > 0) {
     chars[chars.length - 1].classList.add('cursor-after');
   }
+
+  updateKeyHighlight(typed.length < word.length ? word[typed.length] : ' ');
 }
 
 function scrollWordsDisplay() {
@@ -584,6 +643,7 @@ function endRound() {
   if (adaptiveEnabled) {
     if (HAND_MODES.has(state.mode)) updateCharWeights(); else updateWeights();
   }
+  updateKeyHighlight(null);
   showResults(wpm, acc, weakItems);
 }
 

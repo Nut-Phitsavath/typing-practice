@@ -374,3 +374,56 @@ header h1 {
   color: var(--text-main);
   border-color: var(--text-main);
 }
+
+/* ── Keyboard display ────────────────────────────────────────── */
+#keyboard-display {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 1.5rem;
+  opacity: 0.75;
+}
+
+.kb-row {
+  display: flex;
+  gap: 4px;
+}
+
+.kb-key {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.7rem;
+  border-radius: 3px;
+  cursor: default;
+  user-select: none;
+  transition: background 0.07s, color 0.07s;
+}
+
+/* Finger color tints — one per finger */
+.kb-key[data-finger="0"] { background: #271515; } /* L pinky */
+.kb-key[data-finger="1"] { background: #271e12; } /* L ring  */
+.kb-key[data-finger="2"] { background: #231e10; } /* L middle */
+.kb-key[data-finger="3"] { background: #162115; } /* L index  */
+.kb-key[data-finger="4"] { background: #121f27; } /* R index  */
+.kb-key[data-finger="5"] { background: #101724; } /* R middle */
+.kb-key[data-finger="6"] { background: #181224; } /* R ring   */
+.kb-key[data-finger="7"] { background: #231022; } /* R pinky  */
+
+/* Active: bright accent highlight */
+.kb-key.kb-active {
+  background: var(--accent) !important;
+  color: var(--bg) !important;
+  opacity: 1;
+}
+
+#keyboard-display .kb-space {
+  width: 140px;
+  height: 18px;
+  font-size: 0.6rem;
+}

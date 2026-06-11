@@ -97,7 +97,7 @@ function startRound(mode, value) {
   state = {
     mode,
     value,
-    words: selectWords(mode === 'words' ? value : 250),
+    words: selectWords(mode === 'words' ? value : Math.ceil(value / 60 * 300)),
     currentIndex: 0,
     wordStartTime: now,
     roundStartTime: now,
@@ -120,6 +120,8 @@ function startRound(mode, value) {
 // ── Event: mode buttons ───────────────────────────────────────
 document.querySelectorAll('.mode-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
     startRound(btn.dataset.mode, parseInt(btn.dataset.value, 10));
   });
 });
@@ -209,10 +211,11 @@ function advanceWord(typed) {
 
   state.currentIndex++;
 
-  if (state.currentIndex >= state.words.length) {
+  if (state.mode === 'words' && state.currentIndex >= state.words.length) {
     endRound();
     return;
   }
+  if (state.currentIndex >= state.words.length) return;
 
   setCurrentWord();
   updateCurrentWord('');

@@ -101,12 +101,23 @@ header h1 {
 }
 
 /* ── Typing Screen ───────────────────────────────────────── */
+#typing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  min-height: 2rem;
+  margin-bottom: 1rem;
+}
+
 #timer-display {
   font-size: 1.5rem;
   color: var(--accent);
-  margin-bottom: 1rem;
-  min-height: 2rem;
   font-weight: 700;
+}
+
+#live-wpm {
+  font-size: 1rem;
+  color: var(--text-muted);
 }
 
 #words-container {

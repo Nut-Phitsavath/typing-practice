@@ -109,6 +109,7 @@ function startRound(mode, value) {
   renderWords();
   showScreen('screen-typing');
   document.getElementById('typing-input').value = '';
+  document.getElementById('live-wpm').textContent = '';
   if (mode === 'time') {
     updateTimerDisplay();
     state.timerInterval = setInterval(tickTimer, 200);
@@ -134,6 +135,14 @@ document.addEventListener('keydown', e => {
       state.timerInterval = null;
     }
     showScreen('screen-mode');
+  }
+  if (e.key === 'Tab') {
+    const onTyping = document.getElementById('screen-typing').classList.contains('active');
+    const onResults = document.getElementById('screen-results').classList.contains('active');
+    if ((onTyping || onResults) && state.mode !== null) {
+      e.preventDefault();
+      startRound(state.mode, state.value);
+    }
   }
 });
 
@@ -167,6 +176,9 @@ function updateCurrentWord(typed) {
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
   if (!wordEl) return;
   const word = state.words[state.currentIndex];
+
+  wordEl.querySelectorAll('.extra').forEach(el => el.remove());
+
   const chars = wordEl.querySelectorAll('.char');
   chars.forEach((charEl, i) => {
     charEl.className = 'char';
@@ -175,7 +187,16 @@ function updateCurrentWord(typed) {
     }
     if (i === typed.length) charEl.classList.add('cursor-before');
   });
-  if (typed.length >= word.length && chars.length > 0) {
+
+  if (typed.length > word.length) {
+    for (let i = word.length; i < typed.length; i++) {
+      const span = document.createElement('span');
+      span.className = 'char incorrect extra';
+      span.textContent = typed[i];
+      wordEl.appendChild(span);
+    }
+    wordEl.lastElementChild.classList.add('cursor-after');
+  } else if (typed.length === word.length && chars.length > 0) {
     chars[chars.length - 1].classList.add('cursor-after');
   }
 }
@@ -205,10 +226,12 @@ function advanceWord(typed) {
 
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
   if (wordEl) {
+    wordEl.querySelectorAll('.extra').forEach(el => el.remove());
     wordEl.classList.remove('current');
     wordEl.classList.add(errors === 0 ? 'done-correct' : 'done-incorrect');
     wordEl.querySelectorAll('.char').forEach(c => c.classList.remove('cursor-before', 'cursor-after'));
   }
+  updateLiveWpm();
 
   state.currentIndex++;
 
@@ -252,11 +275,31 @@ function updateTimerDisplay() {
 function tickTimer() {
   state.timeLeft -= 0.2;
   updateTimerDisplay();
+  updateLiveWpm();
   if (state.timeLeft <= 0) {
     clearInterval(state.timerInterval);
     state.timerInterval = null;
     endRound();
   }
+}
+
+// ── Live WPM ──────────────────────────────────────────────────
+function calcLiveWpm() {
+  if (state.wordStats.length === 0) return 0;
+  let correctChars = 0;
+  state.wordStats.forEach(({ typed, word }) => {
+    for (let i = 0; i < word.length; i++) {
+      if ((typed[i] || '') === word[i]) correctChars++;
+    }
+  });
+  const elapsed = (performance.now() - state.roundStartTime) / 60000;
+  if (elapsed < 1 / 60) return 0;
+  return Math.round(correctChars / 5 / elapsed);
+}
+
+function updateLiveWpm() {
+  const wpm = calcLiveWpm();
+  document.getElementById('live-wpm').textContent = wpm > 0 ? wpm + ' wpm' : '';
 }
 
 // ── Results ───────────────────────────────────────────────────
@@ -329,6 +372,8 @@ function updateWeights() {
       getSimilarWords(s.word).forEach(w => {
         weights[w] = Math.min((weights[w] || 1) + 1, 10);
       });
+    } else if ((weights[s.word] || 1) > 1) {
+      weights[s.word] = Math.max(1, weights[s.word] - 1);
     }
   });
 }

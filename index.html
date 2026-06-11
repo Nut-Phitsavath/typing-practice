@@ -36,7 +36,10 @@
 
     <!-- Typing screen -->
     <div id="screen-typing" class="screen">
-      <div id="timer-display"></div>
+      <div id="typing-header">
+        <span id="timer-display"></span>
+        <span id="live-wpm"></span>
+      </div>
       <div id="words-container">
         <div id="words-display"></div>
       </div>
@@ -49,7 +52,7 @@
         spellcheck="false"
         tabindex="0"
       >
-      <div id="restart-hint">esc — restart</div>
+      <div id="restart-hint">esc — mode &nbsp;·&nbsp; tab — restart</div>
     </div>
 
     <!-- Results screen -->

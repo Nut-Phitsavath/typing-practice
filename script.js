@@ -44,6 +44,10 @@ const WORDS = [
   "learn","cover","sun","eye","last","real","north","white","life","true"
 ];
 
+// ── Toggles ───────────────────────────────────────────────────
+let adaptiveEnabled = true;
+let soundEnabled = true;
+
 // ── Session-persistent weights (survive across rounds) ────────
 const weights = {};
 const charWeights = {};   // first-char selection weights for chars mode
@@ -61,11 +65,12 @@ function selectWords(count) {
   const result = [];
   for (let i = 0; i < count; i++) {
     if (pool.length === 0) pool = [...new Set(WORDS)]; // refill when exhausted
-    const totalWeight = pool.reduce((sum, w) => sum + (weights[w] || 1), 0);
+    const wt = w => adaptiveEnabled ? (weights[w] || 1) : 1;
+    const totalWeight = pool.reduce((sum, w) => sum + wt(w), 0);
     let rand = Math.random() * totalWeight;
     let selectedIdx = pool.length - 1;
     for (let j = 0; j < pool.length; j++) {
-      rand -= (weights[pool[j]] || 1);
+      rand -= wt(pool[j]);
       if (rand <= 0) { selectedIdx = j; break; }
     }
     result.push(pool[selectedIdx]);
@@ -76,15 +81,17 @@ function selectWords(count) {
 
 // ── Char mode word generator (bigram-based) ───────────────────
 function weightedCharPick(prev, alpha) {
+  const cw = c => adaptiveEnabled ? (charWeights[c] || 1) : 1;
+  const bw = bg => adaptiveEnabled ? (bigramWeights[bg] || 1) : 1;
   if (prev === null) {
-    const total = alpha.reduce((s, c) => s + (charWeights[c] || 1), 0);
+    const total = alpha.reduce((s, c) => s + cw(c), 0);
     let r = Math.random() * total;
-    for (const c of alpha) { r -= (charWeights[c] || 1); if (r <= 0) return c; }
+    for (const c of alpha) { r -= cw(c); if (r <= 0) return c; }
     return alpha[alpha.length - 1];
   }
-  const total = alpha.reduce((s, c) => s + (bigramWeights[prev + c] || 1), 0);
+  const total = alpha.reduce((s, c) => s + bw(prev + c), 0);
   let r = Math.random() * total;
-  for (const c of alpha) { r -= (bigramWeights[prev + c] || 1); if (r <= 0) return c; }
+  for (const c of alpha) { r -= bw(prev + c); if (r <= 0) return c; }
   return alpha[alpha.length - 1];
 }
 
@@ -159,6 +166,17 @@ function startRound(mode, value) {
     document.getElementById('timer-display').textContent = '';
   }
 }
+
+// ── Event: adaptive toggle ───────────────────────────────────
+document.getElementById('adaptive-toggle-item').addEventListener('click', () => {
+  adaptiveEnabled = !adaptiveEnabled;
+  document.getElementById('adaptive-track').classList.toggle('on', adaptiveEnabled);
+});
+
+document.getElementById('sound-toggle-item').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('sound-track').classList.toggle('on', soundEnabled);
+});
 
 // ── Event: mode buttons ───────────────────────────────────────
 document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -313,9 +331,15 @@ function handleInput(e) {
   state.prevInputLen = typed.includes(' ') ? 0 : typed.length;
 
   if (typed.includes(' ')) {
-    const word = typed.trim();
-    e.target.value = '';
-    if (word.length > 0) advanceWord(word);
+    const trimmed = typed.trim();
+    if (trimmed === state.words[state.currentIndex]) {
+      e.target.value = '';
+      advanceWord(trimmed);
+    } else {
+      e.target.value = trimmed;
+      state.prevInputLen = trimmed.length;
+      updateCurrentWord(trimmed);
+    }
     return;
   }
   updateCurrentWord(typed);
@@ -339,6 +363,7 @@ function getAudioCtx() {
 }
 
 function playKeyClick() {
+  if (!soundEnabled) return;
   try {
     const ctx = getAudioCtx();
     const now = ctx.currentTime;
@@ -556,7 +581,9 @@ function endRound() {
   const wpm = calcWpm();
   const acc = calcAcc();
   const weakItems = HAND_MODES.has(state.mode) ? getWeakChars() : getWeakWords();
-  if (HAND_MODES.has(state.mode)) updateCharWeights(); else updateWeights();
+  if (adaptiveEnabled) {
+    if (HAND_MODES.has(state.mode)) updateCharWeights(); else updateWeights();
+  }
   showResults(wpm, acc, weakItems);
 }
 

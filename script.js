@@ -243,12 +243,22 @@ function startRound(mode, value) {
   } else {
     document.getElementById('timer-display').textContent = '';
   }
+  updateHandHighlight(mode);
 }
 
 // ── Event: adaptive toggle ───────────────────────────────────
+function refreshWeakHighlights() {
+  state.words.forEach((word, i) => {
+    const el = document.querySelector(`.word[data-index="${i}"]`);
+    if (el) el.classList.toggle('weak', adaptiveEnabled && !HAND_MODES.has(state.mode) && (weights[word] || 1) > 1);
+  });
+}
+
 document.getElementById('adaptive-toggle-item').addEventListener('click', () => {
   adaptiveEnabled = !adaptiveEnabled;
   document.getElementById('adaptive-track').classList.toggle('on', adaptiveEnabled);
+  refreshWeakHighlights();
+  if (state.roundEnded) startRound(state.mode, state.value);
 });
 
 document.getElementById('sound-toggle-item').addEventListener('click', () => {
@@ -339,7 +349,7 @@ function renderWords() {
   display.style.transform = 'translateY(0)';
   display.innerHTML = state.words
     .map((word, i) => {
-      const isWeak = !HAND_MODES.has(state.mode) && (weights[word] || 1) > 1;
+      const isWeak = adaptiveEnabled && !HAND_MODES.has(state.mode) && (weights[word] || 1) > 1;
       const chars = word.split('').map(c => `<span class="char">${c}</span>`).join('');
       return `<span class="word${isWeak ? ' weak' : ''}" data-index="${i}">${chars}</span>`;
     })
@@ -358,6 +368,26 @@ function setCurrentWord() {
 const MAX_EXTRA = 15;
 let _caretWordIndex = -1;
 let _caretBlinkTimer = null;
+let _kbErrorTimer = null;
+
+function flashKeyError(char) {
+  if (!char) return;
+  clearTimeout(_kbErrorTimer);
+  document.querySelectorAll('.kb-key.kb-error').forEach(k => k.classList.remove('kb-error'));
+  const el = document.querySelector(`.kb-key[data-key="${char.toLowerCase()}"]`);
+  if (el) el.classList.add('kb-error');
+  _kbErrorTimer = setTimeout(() => {
+    document.querySelectorAll('.kb-key.kb-error').forEach(k => k.classList.remove('kb-error'));
+  }, 300);
+}
+
+function updateHandHighlight(mode) {
+  document.querySelectorAll('.kb-key[data-finger]').forEach(k => {
+    const f = parseInt(k.dataset.finger, 10);
+    const dim = (mode === 'left' && f >= 4) || (mode === 'right' && f <= 3);
+    k.classList.toggle('kb-dim', dim);
+  });
+}
 
 function startCaretBlink() {
   const el = document.getElementById('caret');
@@ -522,6 +552,7 @@ function handleInput(e) {
           const bg = word[i - 1] + word[i];
           state.bigramErrors[bg] = (state.bigramErrors[bg] || 0) + 1;
         }
+        flashKeyError(typed[i]);
       }
     }
   }
@@ -843,6 +874,8 @@ function endRound() {
   }
   updateKeyHighlight(null);
   clearTimeout(_caretBlinkTimer);
+  clearTimeout(_kbErrorTimer);
+  document.querySelectorAll('.kb-key.kb-error').forEach(k => k.classList.remove('kb-error'));
   const caretEl = document.getElementById('caret');
   if (caretEl) { caretEl.classList.remove('blinking'); caretEl.style.opacity = '0'; }
   showResults(wpm, raw, acc, con, weakItems);

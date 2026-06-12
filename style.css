@@ -574,6 +574,20 @@ header h1 {
   opacity: 1;
 }
 
+.kb-key.kb-error {
+  background: var(--incorrect) !important;
+  color: var(--bg) !important;
+  border-color: transparent !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3),
+              0 0 14px color-mix(in srgb, var(--incorrect) 60%, transparent) !important;
+  opacity: 1;
+}
+
+.kb-key.kb-dim {
+  opacity: 0.18;
+  transition: opacity 0.15s;
+}
+
 #keyboard-display .kb-space {
   width: 220px;
   height: 28px;

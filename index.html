@@ -14,46 +14,62 @@
       <h1>typing practice</h1>
     </header>
 
-    <!-- Mode selector -->
-    <div id="screen-mode" class="screen active">
-      <div class="mode-section">
-        <span class="mode-label">words</span>
-        <div class="mode-options">
-          <button class="mode-btn" data-mode="words" data-value="10">10</button>
-          <button class="mode-btn" data-mode="words" data-value="25">25</button>
-          <button class="mode-btn" data-mode="words" data-value="50">50</button>
-        </div>
-      </div>
-      <div class="mode-section">
-        <span class="mode-label">time</span>
-        <div class="mode-options">
-          <button class="mode-btn" data-mode="time" data-value="30">30</button>
-          <button class="mode-btn" data-mode="time" data-value="60">60</button>
-          <button class="mode-btn" data-mode="time" data-value="120">120</button>
-        </div>
-      </div>
-      <div class="mode-section">
-        <span class="mode-label">chars</span>
-        <div class="mode-options">
-          <button class="mode-btn" data-mode="chars" data-value="20">20</button>
-          <button class="mode-btn" data-mode="chars" data-value="40">40</button>
-          <button class="mode-btn" data-mode="chars" data-value="60">60</button>
-        </div>
-      </div>
-      <div class="mode-section">
-        <span class="mode-label">left</span>
-        <div class="mode-options">
-          <button class="mode-btn" data-mode="left" data-value="20">20</button>
-          <button class="mode-btn" data-mode="left" data-value="40">40</button>
-          <button class="mode-btn" data-mode="left" data-value="60">60</button>
-        </div>
-      </div>
-      <div class="mode-section">
-        <span class="mode-label">right</span>
-        <div class="mode-options">
-          <button class="mode-btn" data-mode="right" data-value="20">20</button>
-          <button class="mode-btn" data-mode="right" data-value="40">40</button>
-          <button class="mode-btn" data-mode="right" data-value="60">60</button>
+    <!-- Config bar — always visible -->
+    <div id="config-bar">
+      <div id="mode-toolbar">
+        <button class="tab-btn active" data-mode="words">words</button>
+        <button class="tab-btn" data-mode="time">time</button>
+        <span class="tab-sep"></span>
+        <button class="tab-btn" data-mode="chars">chars</button>
+        <button class="tab-btn" data-mode="left">left</button>
+        <button class="tab-btn" data-mode="right">right</button>
+        <span class="tab-sep"></span>
+        <div id="mode-value-area">
+          <div class="value-set active" data-mode="words">
+            <button class="mode-btn" data-mode="words" data-value="10">10</button>
+            <button class="mode-btn" data-mode="words" data-value="25">25</button>
+            <button class="mode-btn" data-mode="words" data-value="50">50</button>
+            <span class="mode-custom-wrap">
+              <button class="mode-btn custom-trigger" data-mode="words">custom</button>
+              <input class="custom-input" type="number" min="1" max="500" placeholder="n">
+            </span>
+          </div>
+          <div class="value-set" data-mode="time">
+            <button class="mode-btn" data-mode="time" data-value="30">30s</button>
+            <button class="mode-btn" data-mode="time" data-value="60">60s</button>
+            <button class="mode-btn" data-mode="time" data-value="120">120s</button>
+            <span class="mode-custom-wrap">
+              <button class="mode-btn custom-trigger" data-mode="time">custom</button>
+              <input class="custom-input" type="number" min="5" max="600" placeholder="sec">
+            </span>
+          </div>
+          <div class="value-set" data-mode="chars">
+            <button class="mode-btn" data-mode="chars" data-value="20">20</button>
+            <button class="mode-btn" data-mode="chars" data-value="40">40</button>
+            <button class="mode-btn" data-mode="chars" data-value="60">60</button>
+            <span class="mode-custom-wrap">
+              <button class="mode-btn custom-trigger" data-mode="chars">custom</button>
+              <input class="custom-input" type="number" min="5" max="200" placeholder="n">
+            </span>
+          </div>
+          <div class="value-set" data-mode="left">
+            <button class="mode-btn" data-mode="left" data-value="20">20</button>
+            <button class="mode-btn" data-mode="left" data-value="40">40</button>
+            <button class="mode-btn" data-mode="left" data-value="60">60</button>
+            <span class="mode-custom-wrap">
+              <button class="mode-btn custom-trigger" data-mode="left">custom</button>
+              <input class="custom-input" type="number" min="5" max="200" placeholder="n">
+            </span>
+          </div>
+          <div class="value-set" data-mode="right">
+            <button class="mode-btn" data-mode="right" data-value="20">20</button>
+            <button class="mode-btn" data-mode="right" data-value="40">40</button>
+            <button class="mode-btn" data-mode="right" data-value="60">60</button>
+            <span class="mode-custom-wrap">
+              <button class="mode-btn custom-trigger" data-mode="right">custom</button>
+              <input class="custom-input" type="number" min="5" max="200" placeholder="n">
+            </span>
+          </div>
         </div>
       </div>
       <div class="settings-row">
@@ -72,49 +88,61 @@
       </div>
     </div>
 
-    <!-- Typing screen -->
-    <div id="screen-typing" class="screen">
-      <div id="typing-header">
-        <span id="timer-display"></span>
-        <span id="live-wpm"></span>
-      </div>
-      <div id="words-container">
-        <div id="caret"></div>
-        <div id="words-display"></div>
-      </div>
-      <input
-        id="typing-input"
-        type="text"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        tabindex="0"
-      >
-      <div id="restart-hint">esc — mode &nbsp;·&nbsp; tab — restart</div>
-      <div id="keyboard-display"></div>
-    </div>
+    <!-- Main zone — typing or results -->
+    <div id="main-zone">
 
-    <!-- Results screen -->
-    <div id="screen-results" class="screen">
-      <div id="results-stats">
-        <div class="stat">
-          <span class="stat-value" id="result-wpm">0</span>
-          <span class="stat-label">wpm</span>
+      <div id="typing-state" class="zone active">
+        <div id="screen-typing">
+          <div id="caret"></div>
+          <div id="typing-header">
+            <span id="timer-display"></span>
+            <span id="live-wpm"></span>
+          </div>
+          <div id="words-container">
+            <div id="words-display"></div>
+          </div>
+          <input
+            id="typing-input"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            tabindex="0"
+          >
+          <div id="restart-hint">tab / esc &nbsp;—&nbsp; restart</div>
         </div>
-        <div class="stat">
-          <span class="stat-value" id="result-acc">0</span>
-          <span class="stat-label">acc</span>
+        <div id="keyboard-display"></div>
+      </div>
+
+      <div id="results-state" class="zone">
+        <div id="results-stats">
+          <div class="stat">
+            <span class="stat-value" id="result-wpm">0</span>
+            <span class="stat-label">wpm</span>
+          </div>
+          <div class="stat stat-secondary">
+            <span class="stat-value" id="result-raw">0</span>
+            <span class="stat-label">raw</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="result-acc">0</span>
+            <span class="stat-label">acc</span>
+          </div>
+          <div class="stat stat-secondary">
+            <span class="stat-value" id="result-con">0</span>
+            <span class="stat-label">consistency</span>
+          </div>
+        </div>
+        <div id="weak-words-section">
+          <h2 class="weak-words-heading">weak words</h2>
+          <div id="weak-words-list"></div>
+        </div>
+        <div class="results-actions">
+          <button id="next-round-btn">next round</button>
         </div>
       </div>
-      <div id="weak-words-section">
-        <h2 class="weak-words-heading">weak words</h2>
-        <div id="weak-words-list"></div>
-      </div>
-      <div class="results-actions">
-        <button id="next-round-btn">next round</button>
-        <button id="change-mode-btn">change mode</button>
-      </div>
+
     </div>
   </div>
 

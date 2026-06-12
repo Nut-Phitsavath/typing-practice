@@ -178,11 +178,32 @@ let state = {
 };
 
 // ── Screen routing ────────────────────────────────────────────
+function highlightLastMode() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === state.mode);
+  });
+  document.querySelectorAll('.value-set').forEach(vs => {
+    vs.classList.toggle('active', vs.dataset.mode === state.mode);
+  });
+  document.querySelectorAll('.mode-btn[data-value]').forEach(btn => {
+    btn.classList.toggle('active',
+      btn.dataset.mode === state.mode &&
+      parseInt(btn.dataset.value, 10) === state.value
+    );
+  });
+}
+
 function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  if (id === 'screen-typing') {
+  const typing  = document.getElementById('typing-state');
+  const results = document.getElementById('results-state');
+  if (id === 'screen-typing' || id === 'screen-mode') {
+    typing.classList.add('active');
+    results.classList.remove('active');
+    highlightLastMode();
     document.getElementById('typing-input').focus();
+  } else if (id === 'screen-results') {
+    results.classList.add('active');
+    typing.classList.remove('active');
   }
 }
 
@@ -235,13 +256,57 @@ document.getElementById('sound-toggle-item').addEventListener('click', () => {
   document.getElementById('sound-track').classList.toggle('on', soundEnabled);
 });
 
-// ── Event: mode buttons ───────────────────────────────────────
-document.querySelectorAll('.mode-btn').forEach(btn => {
+// ── Event: mode type tabs ─────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    const mode = btn.dataset.mode;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    document.querySelectorAll('.value-set').forEach(vs => {
+      vs.classList.toggle('active', vs.dataset.mode === mode);
+    });
+  });
+});
+
+// ── Event: mode buttons ───────────────────────────────────────
+document.querySelectorAll('.mode-btn[data-value]').forEach(btn => {
+  btn.addEventListener('click', () => {
     startRound(btn.dataset.mode, parseInt(btn.dataset.value, 10));
   });
+});
+
+// Custom value inputs
+document.querySelectorAll('.custom-trigger').forEach(trigger => {
+  const mode  = trigger.dataset.mode;
+  const wrap  = trigger.closest('.mode-custom-wrap');
+  const input = wrap.querySelector('.custom-input');
+
+  function openCustom() {
+    trigger.style.display = 'none';
+    input.classList.add('visible');
+    input.value = '';
+    input.focus();
+  }
+
+  function closeCustom() {
+    input.classList.remove('visible');
+    input.value = '';
+    trigger.style.display = '';
+  }
+
+  trigger.addEventListener('click', openCustom);
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const val = parseInt(input.value, 10);
+      if (val > 0) { closeCustom(); startRound(mode, val); }
+    } else if (e.key === 'Escape') {
+      closeCustom();
+    }
+    e.stopPropagation(); // don't let esc/tab bubble to global handlers
+  });
+
+  input.addEventListener('blur', closeCustom);
 });
 
 // ── Event: Escape — return to mode selector ───────────────────
@@ -254,8 +319,8 @@ document.addEventListener('keydown', e => {
     showScreen('screen-mode');
   }
   if (e.key === 'Tab') {
-    const onTyping = document.getElementById('screen-typing').classList.contains('active');
-    const onResults = document.getElementById('screen-results').classList.contains('active');
+    const onTyping  = document.getElementById('typing-state').classList.contains('active');
+    const onResults = document.getElementById('results-state').classList.contains('active');
     if ((onTyping || onResults) && state.mode !== null) {
       e.preventDefault();
       startRound(state.mode, state.value);
@@ -281,6 +346,7 @@ function renderWords() {
     .join('');
   setCurrentWord();
   updateCurrentWord('');
+  startCaretBlink();
 }
 
 function setCurrentWord() {
@@ -291,6 +357,20 @@ function setCurrentWord() {
 
 const MAX_EXTRA = 15;
 let _caretWordIndex = -1;
+let _caretBlinkTimer = null;
+
+function startCaretBlink() {
+  const el = document.getElementById('caret');
+  if (el) el.classList.add('blinking');
+}
+
+function pauseCaretBlink() {
+  const el = document.getElementById('caret');
+  if (!el) return;
+  el.classList.remove('blinking');
+  clearTimeout(_caretBlinkTimer);
+  _caretBlinkTimer = setTimeout(startCaretBlink, 1000);
+}
 
 function updateCurrentWord(typed) {
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
@@ -322,18 +402,20 @@ function updateCurrentWord(typed) {
 }
 
 function updateCaret(typed) {
-  const caretEl = document.getElementById('caret');
-  const wordEl  = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
-  const container = document.getElementById('words-container');
+  const caretEl  = document.getElementById('caret');
+  const wordEl   = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
+  const screenEl = document.getElementById('screen-typing');
   if (!caretEl) return;
 
-  if (!wordEl || !container) { caretEl.style.opacity = '0'; return; }
+  if (!wordEl || !screenEl) { caretEl.style.opacity = '0'; return; }
   caretEl.style.opacity = '';
 
   const instant = state.currentIndex !== _caretWordIndex;
   _caretWordIndex = state.currentIndex;
 
-  const chars  = wordEl.querySelectorAll('.char');
+  // chars includes extras (they have class "char" too); get non-extra count via word length
+  const word   = state.words[state.currentIndex];
+  const chars  = wordEl.querySelectorAll('.char:not(.extra)');
   const extras = wordEl.querySelectorAll('.extra');
 
   let targetEl, afterTarget;
@@ -348,17 +430,22 @@ function updateCaret(typed) {
   if (!targetEl) return;
 
   const cRect = targetEl.getBoundingClientRect();
-  const pRect = container.getBoundingClientRect();
-  const x = (afterTarget ? cRect.right : cRect.left) - pRect.left;
-  const y = cRect.top - pRect.top;
+  const sRect = screenEl.getBoundingClientRect();
+  const x = (afterTarget ? cRect.right : cRect.left) - sRect.left;
+  const y = cRect.top - sRect.top;
 
   if (instant) {
+    // Synchronous double-reflow: apply position with no transition, then re-enable
     caretEl.style.transition = 'none';
-    void caretEl.offsetHeight;
+    void caretEl.offsetHeight;          // flush: transition:none takes effect
+    caretEl.style.height    = `${cRect.height}px`;
+    caretEl.style.transform = `translate(${x}px, ${y}px)`;
+    void caretEl.offsetHeight;          // flush: transform applied instantly
+    caretEl.style.transition = '';      // restore smooth transition
+  } else {
+    caretEl.style.height    = `${cRect.height}px`;
+    caretEl.style.transform = `translate(${x}px, ${y}px)`;
   }
-  caretEl.style.height    = cRect.height + 'px';
-  caretEl.style.transform = `translate(${x}px, ${y}px)`;
-  if (instant) requestAnimationFrame(() => { caretEl.style.transition = ''; });
 }
 
 function getLineHeight() {
@@ -418,6 +505,7 @@ function advanceWord(typed) {
 }
 
 function handleInput(e) {
+  pauseCaretBlink();
   playKeyClick();
   const typed = e.target.value;
 
@@ -561,6 +649,7 @@ function calcLiveWpm() {
     for (let i = 0; i < word.length; i++) {
       if ((typed[i] || '') === word[i]) correctChars++;
     }
+    correctChars++; // space
   });
   const elapsed = (performance.now() - state.roundStartTime) / 60000;
   if (elapsed < 1 / 60) return 0;
@@ -573,23 +662,45 @@ function updateLiveWpm() {
 }
 
 // ── Results ───────────────────────────────────────────────────
+function elapsedMinutes() {
+  const ms = state.mode === 'time'
+    ? state.value * 1000
+    : performance.now() - state.roundStartTime;
+  return ms / 60000 || 0.0001;
+}
+
 function calcWpm() {
   let correctChars = 0;
   state.wordStats.forEach(({ typed, word }) => {
     for (let i = 0; i < word.length; i++) {
       if ((typed[i] || '') === word[i]) correctChars++;
     }
+    correctChars++; // the space pressed to submit each word
   });
-  const minutes = state.mode === 'time'
-    ? state.value / 60
-    : (performance.now() - state.roundStartTime) / 60000;
-  if (minutes === 0) return 0;
-  return Math.round(correctChars / 5 / minutes);
+  return Math.round(correctChars / 5 / elapsedMinutes());
+}
+
+function calcRawWpm() {
+  // every forward keystroke (chars + spaces), no backspaces
+  const all = state.totalKeystrokes + state.wordStats.length;
+  return Math.round(all / 5 / elapsedMinutes());
 }
 
 function calcAcc() {
   if (state.totalKeystrokes === 0) return 100;
   return Math.round(state.correctKeystrokes / state.totalKeystrokes * 100);
+}
+
+function calcConsistency() {
+  if (state.wordStats.length < 2) return 100;
+  // per-word WPM (chars + space / 5 / time)
+  const wpms = state.wordStats.map(({ word, timeMs }) =>
+    timeMs > 0 ? (word.length + 1) / 5 / (timeMs / 60000) : 0
+  );
+  const mean = wpms.reduce((a, b) => a + b, 0) / wpms.length;
+  if (mean === 0) return 100;
+  const stddev = Math.sqrt(wpms.reduce((s, w) => s + (w - mean) ** 2, 0) / wpms.length);
+  return Math.max(0, Math.round((1 - stddev / mean) * 100));
 }
 
 function calcAvgWordTime() {
@@ -689,9 +800,11 @@ function updateWeights() {
   });
 }
 
-function showResults(wpm, acc, weakWords) {
+function showResults(wpm, raw, acc, con, weakWords) {
   document.getElementById('result-wpm').textContent = wpm;
+  document.getElementById('result-raw').textContent = raw;
   document.getElementById('result-acc').textContent = acc + '%';
+  document.getElementById('result-con').textContent = con + '%';
   const headings = { chars: 'weak chars', left: 'weak chars (left hand)', right: 'weak chars (right hand)' };
   document.querySelector('.weak-words-heading').textContent =
     headings[state.mode] || 'weak words';
@@ -720,16 +833,19 @@ function endRound() {
     clearInterval(state.timerInterval);
     state.timerInterval = null;
   }
-  const wpm = calcWpm();
-  const acc = calcAcc();
+  const wpm  = calcWpm();
+  const raw  = calcRawWpm();
+  const acc  = calcAcc();
+  const con  = calcConsistency();
   const weakItems = HAND_MODES.has(state.mode) ? getWeakChars() : getWeakWords();
   if (adaptiveEnabled) {
     if (HAND_MODES.has(state.mode)) updateCharWeights(); else updateWeights();
   }
   updateKeyHighlight(null);
+  clearTimeout(_caretBlinkTimer);
   const caretEl = document.getElementById('caret');
-  if (caretEl) caretEl.style.opacity = '0';
-  showResults(wpm, acc, weakItems);
+  if (caretEl) { caretEl.classList.remove('blinking'); caretEl.style.opacity = '0'; }
+  showResults(wpm, raw, acc, con, weakItems);
 }
 
 // ── Event: next round (same mode + value, adapted weights) ────
@@ -737,7 +853,5 @@ document.getElementById('next-round-btn').addEventListener('click', () => {
   startRound(state.mode, state.value);
 });
 
-// ── Event: change mode ────────────────────────────────────────
-document.getElementById('change-mode-btn').addEventListener('click', () => {
-  showScreen('screen-mode');
-});
+// ── Initialize — show words immediately on load ───────────────
+startRound('words', 25);

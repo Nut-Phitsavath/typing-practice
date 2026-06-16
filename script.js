@@ -47,6 +47,7 @@ const WORDS = [
 // ── Toggles ───────────────────────────────────────────────────
 let adaptiveEnabled = true;
 let soundEnabled = true;
+let strictEnabled = false;
 
 // ── Session-persistent weights (survive across rounds) ────────
 const weights = {};
@@ -140,15 +141,14 @@ function selectWords(count) {
 function weightedCharPick(prev, alpha) {
   const cw = c => adaptiveEnabled ? (charWeights[c] || 1) : 1;
   const bw = bg => adaptiveEnabled ? (bigramWeights[bg] || 1) : 1;
-  if (prev === null) {
-    const total = alpha.reduce((s, c) => s + cw(c), 0);
-    let r = Math.random() * total;
-    for (const c of alpha) { r -= cw(c); if (r <= 0) return c; }
-    return alpha[alpha.length - 1];
-  }
-  const total = alpha.reduce((s, c) => s + bw(prev + c), 0);
+  // Combine standalone char weakness with bigram weakness at every position
+  // (not just the first letter) so weak chars actually show up more often.
+  // Geometric mean keeps the combined weight in the same 1-10 range as each
+  // individual signal instead of letting the product run up to 100.
+  const weight = prev === null ? cw : c => Math.sqrt(cw(c) * bw(prev + c));
+  const total = alpha.reduce((s, c) => s + weight(c), 0);
   let r = Math.random() * total;
-  for (const c of alpha) { r -= bw(prev + c); if (r <= 0) return c; }
+  for (const c of alpha) { r -= weight(c); if (r <= 0) return c; }
   return alpha[alpha.length - 1];
 }
 
@@ -209,6 +209,7 @@ function showScreen(id) {
 
 // ── Round setup ───────────────────────────────────────────────
 function startRound(mode, value) {
+  modeLastValue[mode] = value;
   if (state.timerInterval) {
     clearInterval(state.timerInterval);
   }
@@ -247,10 +248,22 @@ function startRound(mode, value) {
 }
 
 // ── Event: adaptive toggle ───────────────────────────────────
+function isWordWeak(word) {
+  if (!adaptiveEnabled) return false;
+  if (HAND_MODES.has(state.mode)) {
+    for (let i = 0; i < word.length; i++) {
+      if ((charWeights[word[i]] || 1) > 1) return true;
+      if (i > 0 && (bigramWeights[word[i - 1] + word[i]] || 1) > 1) return true;
+    }
+    return false;
+  }
+  return (weights[word] || 1) > 1;
+}
+
 function refreshWeakHighlights() {
   state.words.forEach((word, i) => {
     const el = document.querySelector(`.word[data-index="${i}"]`);
-    if (el) el.classList.toggle('weak', adaptiveEnabled && !HAND_MODES.has(state.mode) && (weights[word] || 1) > 1);
+    if (el) el.classList.toggle('weak', isWordWeak(word));
   });
 }
 
@@ -266,15 +279,20 @@ document.getElementById('sound-toggle-item').addEventListener('click', () => {
   document.getElementById('sound-track').classList.toggle('on', soundEnabled);
 });
 
+document.getElementById('strict-toggle-item').addEventListener('click', () => {
+  strictEnabled = !strictEnabled;
+  document.getElementById('strict-track').classList.toggle('on', strictEnabled);
+});
+
+// ── Last-used value per mode (remembered across tab switches) ──
+const modeLastValue = { words: 25, time: 30, chars: 20, left: 20, right: 20 };
+
 // ── Event: mode type tabs ─────────────────────────────────────
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const mode = btn.dataset.mode;
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('.value-set').forEach(vs => {
-      vs.classList.toggle('active', vs.dataset.mode === mode);
-    });
+    if (mode === state.mode) return; // already on this mode — don't nuke progress
+    startRound(mode, modeLastValue[mode] || 25);
   });
 });
 
@@ -349,7 +367,7 @@ function renderWords() {
   display.style.transform = 'translateY(0)';
   display.innerHTML = state.words
     .map((word, i) => {
-      const isWeak = adaptiveEnabled && !HAND_MODES.has(state.mode) && (weights[word] || 1) > 1;
+      const isWeak = isWordWeak(word);
       const chars = word.split('').map(c => `<span class="char">${c}</span>`).join('');
       return `<span class="word${isWeak ? ' weak' : ''}" data-index="${i}">${chars}</span>`;
     })
@@ -560,7 +578,7 @@ function handleInput(e) {
 
   if (typed.includes(' ')) {
     const trimmed = typed.trim();
-    if (trimmed === state.words[state.currentIndex]) {
+    if (!strictEnabled || trimmed === state.words[state.currentIndex]) {
       e.target.value = '';
       advanceWord(trimmed);
     } else {

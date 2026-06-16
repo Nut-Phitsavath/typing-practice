@@ -21,8 +21,10 @@
         <button class="tab-btn" data-mode="time">time</button>
         <span class="tab-sep"></span>
         <button class="tab-btn" data-mode="chars">chars</button>
-        <button class="tab-btn" data-mode="left">left</button>
-        <button class="tab-btn" data-mode="right">right</button>
+        <div class="hand-toggle">
+          <button class="tab-btn hand-left" data-mode="left">left</button>
+          <button class="tab-btn hand-right" data-mode="right">right</button>
+        </div>
         <span class="tab-sep"></span>
         <div id="mode-value-area">
           <div class="value-set active" data-mode="words">
@@ -53,18 +55,18 @@
             </span>
           </div>
           <div class="value-set" data-mode="left">
+            <button class="mode-btn" data-mode="left" data-value="10">10</button>
+            <button class="mode-btn" data-mode="left" data-value="15">15</button>
             <button class="mode-btn" data-mode="left" data-value="20">20</button>
-            <button class="mode-btn" data-mode="left" data-value="40">40</button>
-            <button class="mode-btn" data-mode="left" data-value="60">60</button>
             <span class="mode-custom-wrap">
               <button class="mode-btn custom-trigger" data-mode="left">custom</button>
               <input class="custom-input" type="number" min="5" max="200" placeholder="n">
             </span>
           </div>
           <div class="value-set" data-mode="right">
+            <button class="mode-btn" data-mode="right" data-value="10">10</button>
+            <button class="mode-btn" data-mode="right" data-value="15">15</button>
             <button class="mode-btn" data-mode="right" data-value="20">20</button>
-            <button class="mode-btn" data-mode="right" data-value="40">40</button>
-            <button class="mode-btn" data-mode="right" data-value="60">60</button>
             <span class="mode-custom-wrap">
               <button class="mode-btn custom-trigger" data-mode="right">custom</button>
               <input class="custom-input" type="number" min="5" max="200" placeholder="n">

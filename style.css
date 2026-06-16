@@ -17,6 +17,8 @@
   --caret:       #4dd9c0;
   --accent:      #4dd9c0;
   --weak:        #a070d4;
+  --hand-left:   #5b8def;
+  --hand-right:  #e0a050;
   --font:        'JetBrains Mono', monospace;
 }
 
@@ -126,6 +128,43 @@ header h1 {
   background: var(--bg-tertiary);
   margin: 0 4px;
   flex-shrink: 0;
+}
+
+/* Left/right grouped into one segmented pill */
+.hand-toggle {
+  display: flex;
+  margin-left: 2px;
+}
+
+.hand-toggle .tab-btn {
+  border-radius: 0;
+}
+
+.hand-toggle .hand-left {
+  border-radius: 6px 0 0 6px;
+  border-right: 1px solid var(--bg);
+}
+
+.hand-toggle .hand-right {
+  border-radius: 0 6px 6px 0;
+}
+
+.hand-toggle .hand-left:hover,
+.hand-toggle .hand-left.active {
+  color: var(--hand-left);
+}
+
+.hand-toggle .hand-right:hover,
+.hand-toggle .hand-right.active {
+  color: var(--hand-right);
+}
+
+.value-set[data-mode="left"] .mode-btn.active {
+  color: var(--hand-left);
+}
+
+.value-set[data-mode="right"] .mode-btn.active {
+  color: var(--hand-right);
 }
 
 /* Value area inline inside toolbar */

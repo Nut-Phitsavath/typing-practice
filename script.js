@@ -285,7 +285,7 @@ document.getElementById('strict-toggle-item').addEventListener('click', () => {
 });
 
 // ── Last-used value per mode (remembered across tab switches) ──
-const modeLastValue = { words: 25, time: 30, chars: 20, left: 20, right: 20 };
+const modeLastValue = { words: 25, time: 30, chars: 20, left: 10, right: 10 };
 
 // ── Event: mode type tabs ─────────────────────────────────────
 document.querySelectorAll('.tab-btn').forEach(btn => {

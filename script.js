@@ -531,7 +531,6 @@ function advanceWord(typed) {
 
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
   if (wordEl) {
-    wordEl.querySelectorAll('.extra').forEach(el => el.remove());
     wordEl.classList.remove('current');
     wordEl.classList.add(errors === 0 ? 'done-correct' : 'done-incorrect');
   }

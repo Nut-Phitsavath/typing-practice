@@ -735,11 +735,15 @@ function handleInput(e) {
 
 document.getElementById('typing-input').addEventListener('input', handleInput);
 
-// Backspace on empty input → restore previous word
+// Backspace on empty input → restore previous word, but only if that word
+// had errors (Monkeytype default locks fully-correct words once submitted)
 document.getElementById('typing-input').addEventListener('keydown', (e) => {
   if (e.key !== 'Backspace') return;
   const input = e.target;
   if (input.value !== '' || state.currentIndex === 0 || !state.wordStats.length) return;
+
+  const prevStat = state.wordStats[state.wordStats.length - 1];
+  if (countErrors(prevStat.typed, prevStat.word) === 0) return; // correct word locked
 
   e.preventDefault();
   const prev = state.wordStats.pop();
@@ -814,19 +818,60 @@ function tickTimer() {
   }
 }
 
+// ── WPM math (ported from Monkeytype) ─────────────────────────
+// monkeytype: frontend/src/ts/utils/numbers.ts + utils/strings.ts
+function calculateWpm(chars, durationSeconds) {
+  if (durationSeconds <= 0) return 0;
+  return chars / 5 / (durationSeconds / 60);
+}
+
+// Classify a typed word against its target into char buckets. A completed
+// word earns net-WPM credit only when fully correct; the active/unfinished
+// word (creditPartial) earns per-char credit for its correct prefix.
+function countChars(inputWord, targetWord, creditPartial) {
+  let allCorrect = 0, correctWord = 0, incorrect = 0, extra = 0;
+  const wordCorrect = inputWord === targetWord;
+  const wordPartiallyCorrect = targetWord.startsWith(inputWord);
+  for (let i = 0; i < Math.max(inputWord.length, targetWord.length); i++) {
+    const ic = inputWord[i], tc = targetWord[i];
+    if (ic === tc) {
+      if (tc === ' ' && !wordCorrect) extra++; else allCorrect++;
+      if (wordCorrect || (creditPartial && wordPartiallyCorrect)) correctWord++;
+    } else if (ic === undefined) {
+      // missed char — no raw/net credit (Monkeytype counts it only for `missed`)
+    } else if (tc === undefined ||
+               (tc === ' ' && ic !== ' ' && !inputWord.includes(' '))) {
+      extra++;
+    } else {
+      incorrect++;
+    }
+  }
+  return { allCorrect, correctWord, incorrect, extra };
+}
+
+// Tally net (correct-word) and raw chars across all submitted words plus the
+// active partial word still in the input (mid-word when a timed test ends).
+function tallyChars() {
+  let net = 0, raw = 0;
+  state.wordStats.forEach(({ typed, word }) => {
+    const c = countChars(typed + ' ', word + ' ', false);
+    net += c.correctWord;
+    raw += c.allCorrect + c.incorrect + c.extra;
+  });
+  const partial = (document.getElementById('typing-input').value || '').trim();
+  if (partial && state.currentIndex < state.words.length) {
+    const c = countChars(partial, state.words[state.currentIndex], true);
+    net += c.correctWord;
+    raw += c.allCorrect + c.incorrect + c.extra;
+  }
+  return { net, raw };
+}
+
 // ── Live WPM ──────────────────────────────────────────────────
 function calcLiveWpm() {
-  if (state.wordStats.length === 0) return 0;
-  let correctChars = 0;
-  state.wordStats.forEach(({ typed, word }) => {
-    for (let i = 0; i < word.length; i++) {
-      if ((typed[i] || '') === word[i]) correctChars++;
-    }
-    correctChars++; // space
-  });
-  const elapsed = (performance.now() - state.roundStartTime) / 60000;
-  if (elapsed < 1 / 60) return 0;
-  return Math.round(correctChars / 5 / elapsed);
+  const elapsed = (performance.now() - state.roundStartTime) / 1000;
+  if (elapsed < 1) return 0;
+  return Math.round(calculateWpm(tallyChars().net, elapsed));
 }
 
 function updateLiveWpm() {
@@ -843,20 +888,13 @@ function elapsedMinutes() {
 }
 
 function calcWpm() {
-  let correctChars = 0;
-  state.wordStats.forEach(({ typed, word }) => {
-    for (let i = 0; i < word.length; i++) {
-      if ((typed[i] || '') === word[i]) correctChars++;
-    }
-    correctChars++; // the space pressed to submit each word
-  });
-  return Math.round(correctChars / 5 / elapsedMinutes());
+  // net WPM — only fully-correct words count (Monkeytype `correctWord` chars)
+  return Math.round(calculateWpm(tallyChars().net, elapsedMinutes() * 60));
 }
 
 function calcRawWpm() {
-  // every forward keystroke (chars + spaces), no backspaces
-  const all = state.totalKeystrokes + state.wordStats.length;
-  return Math.round(all / 5 / elapsedMinutes());
+  // raw WPM — all final-state chars typed (correct + incorrect + extra)
+  return Math.round(calculateWpm(tallyChars().raw, elapsedMinutes() * 60));
 }
 
 function calcAcc() {

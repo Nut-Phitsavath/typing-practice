@@ -60,6 +60,92 @@ const RIGHT_HAND = ['y','u','i','o','p','h','j','k','l','n','m'];
 
 const HAND_MODES = new Set(['chars','left','right']);
 
+const VOCAB_LIST = [
+  { word: 'ephemeral',   meaning: 'lasting for a very short time' },
+  { word: 'lucid',       meaning: 'clearly expressed and easy to understand' },
+  { word: 'ambiguous',   meaning: 'open to more than one interpretation' },
+  { word: 'benevolent',  meaning: 'well-meaning and kindly' },
+  { word: 'concise',     meaning: 'giving much information clearly in few words' },
+  { word: 'diligent',    meaning: 'having or showing care and effort in work' },
+  { word: 'eloquent',    meaning: 'fluent or persuasive in speaking or writing' },
+  { word: 'furtive',     meaning: 'attempting to avoid notice or attention' },
+  { word: 'gregarious',  meaning: 'fond of company; sociable' },
+  { word: 'haphazard',   meaning: 'lacking any obvious principle of organization' },
+  { word: 'impetuous',   meaning: 'acting quickly without thought or care' },
+  { word: 'jubilant',    meaning: 'feeling or expressing great happiness' },
+  { word: 'lethargic',   meaning: 'sluggish and apathetic; lacking energy' },
+  { word: 'meticulous',  meaning: 'showing great attention to detail' },
+  { word: 'nonchalant',  meaning: 'casually calm and relaxed' },
+  { word: 'obstinate',   meaning: 'stubbornly refusing to change opinion' },
+  { word: 'peculiar',    meaning: 'strange or odd; unusual' },
+  { word: 'quandary',    meaning: 'a state of perplexity or uncertainty' },
+  { word: 'resilient',   meaning: 'able to recover quickly from difficulties' },
+  { word: 'scrutinize',  meaning: 'to examine or inspect closely and thoroughly' },
+  { word: 'tenacious',   meaning: 'holding firmly to something; persistent' },
+  { word: 'ubiquitous',  meaning: 'present or found everywhere' },
+  { word: 'verbose',     meaning: 'using more words than needed' },
+  { word: 'wistful',     meaning: 'having a feeling of vague longing' },
+  { word: 'zealous',     meaning: 'having great enthusiasm for a cause' },
+  { word: 'acquiesce',   meaning: 'accept something without protest' },
+  { word: 'brevity',     meaning: 'concise and exact use of words' },
+  { word: 'candid',      meaning: 'truthful and straightforward; frank' },
+  { word: 'daunting',    meaning: 'seeming difficult to deal with in prospect' },
+  { word: 'erratic',     meaning: 'not even or regular in pattern or movement' },
+  { word: 'frugal',      meaning: 'sparing or economical; avoiding waste' },
+  { word: 'gullible',    meaning: 'easily persuaded to believe something' },
+  { word: 'hypocrite',   meaning: 'a person who claims virtues they do not have' },
+  { word: 'incessant',   meaning: 'continuing without pause or interruption' },
+  { word: 'jovial',      meaning: 'cheerful and friendly' },
+  { word: 'languid',     meaning: 'having a disinclination for exertion; slow' },
+  { word: 'mediocre',    meaning: 'of only moderate quality; not very good' },
+  { word: 'naive',       meaning: 'lacking experience, wisdom, or judgment' },
+  { word: 'ominous',     meaning: 'suggesting something bad is about to happen' },
+  { word: 'pragmatic',   meaning: 'dealing with things sensibly and realistically' },
+  { word: 'quirky',      meaning: 'characterized by peculiar or unexpected traits' },
+  { word: 'reckless',    meaning: 'without thought or care for consequences' },
+  { word: 'sincere',     meaning: 'free from pretense or deceit; genuine' },
+  { word: 'tranquil',    meaning: 'free from disturbance; calm' },
+  { word: 'unruly',      meaning: 'disorderly and difficult to control' },
+  { word: 'vague',       meaning: 'of uncertain or indefinite meaning' },
+  { word: 'whimsical',   meaning: 'playfully quaint or fanciful; unpredictable' },
+  { word: 'yearning',    meaning: 'a feeling of intense longing for something' },
+  { word: 'zeal',        meaning: 'great energy or enthusiasm for a cause' },
+  { word: 'serendipity', meaning: 'finding something good without looking for it' },
+];
+
+function getVocabList() {
+  try {
+    const custom = JSON.parse(localStorage.getItem('vocabCustom') || '[]');
+    return [...VOCAB_LIST, ...custom];
+  } catch {
+    return [...VOCAB_LIST];
+  }
+}
+
+function selectVocabWords(count) {
+  const list = getVocabList();
+  if (!adaptiveEnabled) {
+    return [...list].sort(() => Math.random() - 0.5).slice(0, Math.min(count, list.length));
+  }
+  // weighted selection without replacement — recompute pool weight each pick
+  const pool = [...list];
+  const selected = [];
+  const needed = Math.min(count, pool.length);
+  for (let i = 0; i < needed; i++) {
+    const total = pool.reduce((sum, e) => sum + (weights[e.word] || 1), 0);
+    let r = Math.random() * total;
+    for (let j = 0; j < pool.length; j++) {
+      r -= (weights[pool[j].word] || 1);
+      if (r <= 0) {
+        selected.push(pool[j]);
+        pool.splice(j, 1);
+        break;
+      }
+    }
+  }
+  return selected;
+}
+
 // ── Keyboard visual ───────────────────────────────────────────
 const KEYBOARD_ROWS = [
   { keys: ['q','w','e','r','t','y','u','i','o','p'], offset: 0  },
@@ -213,6 +299,16 @@ function startRound(mode, value) {
   if (state.timerInterval) {
     clearInterval(state.timerInterval);
   }
+
+  // Resolve vocab words before state reset (meanings stored separately)
+  _vocabMeanings = [];
+  let vocabWords = [];
+  if (mode === 'vocab') {
+    const sel = selectVocabWords(value);
+    vocabWords = sel.map(e => e.word);
+    _vocabMeanings = sel.map(e => e.meaning);
+  }
+
   const now = performance.now();
   state = {
     mode,
@@ -220,6 +316,7 @@ function startRound(mode, value) {
     words: mode === 'chars' ? generateCharWords(value, ALPHABET)
       : mode === 'left'  ? generateCharWords(value, LEFT_HAND)
       : mode === 'right' ? generateCharWords(value, RIGHT_HAND)
+      : mode === 'vocab' ? vocabWords
       : selectWords(mode === 'words' ? value : Math.ceil(value / 60 * 300)),
     currentIndex: 0,
     wordStartTime: now,
@@ -238,6 +335,18 @@ function startRound(mode, value) {
   showScreen('screen-typing');
   document.getElementById('typing-input').value = '';
   document.getElementById('live-wpm').textContent = '';
+
+  const meaningEl = document.getElementById('vocab-meaning');
+  if (mode === 'vocab') {
+    document.getElementById('timer-display').style.display = 'none';
+    document.getElementById('live-wpm').style.display = 'none';
+    meaningEl.classList.add('visible');
+  } else {
+    document.getElementById('timer-display').style.display = '';
+    document.getElementById('live-wpm').style.display = '';
+    meaningEl.classList.remove('visible');
+  }
+
   if (mode === 'time') {
     updateTimerDisplay();
     state.timerInterval = setInterval(tickTimer, 200);
@@ -285,7 +394,7 @@ document.getElementById('strict-toggle-item').addEventListener('click', () => {
 });
 
 // ── Last-used value per mode (remembered across tab switches) ──
-const modeLastValue = { words: 25, time: 30, chars: 20, left: 10, right: 10 };
+const modeLastValue = { words: 25, time: 30, chars: 20, left: 10, right: 10, vocab: 10 };
 
 // ── Event: mode type tabs ─────────────────────────────────────
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -381,12 +490,23 @@ function setCurrentWord() {
   document.querySelectorAll('#words-display .word').forEach((el, i) => {
     el.classList.toggle('current', i === state.currentIndex);
   });
+  if (state.mode === 'vocab') {
+    const meaning = _vocabMeanings[state.currentIndex] || '';
+    const meaningEl = document.getElementById('vocab-meaning');
+    meaningEl.innerHTML = '';
+    const label = document.createElement('span');
+    label.className = 'vocab-label';
+    label.textContent = 'meaning: ';
+    meaningEl.appendChild(label);
+    meaningEl.appendChild(document.createTextNode(meaning));
+  }
 }
 
 const MAX_EXTRA = 15;
 let _caretWordIndex = -1;
 let _caretBlinkTimer = null;
 let _kbErrorTimer = null;
+let _vocabMeanings = [];
 
 function flashKeyError(char) {
   if (!char) return;
@@ -430,6 +550,7 @@ function updateCurrentWord(typed) {
   const chars = wordEl.querySelectorAll('.char');
   chars.forEach((charEl, i) => {
     charEl.className = 'char';
+    charEl.textContent = word[i];
     if (i < typed.length) {
       charEl.classList.add(typed[i] === word[i] ? 'correct' : 'incorrect');
     }
@@ -531,6 +652,10 @@ function advanceWord(typed) {
 
   const wordEl = document.querySelector(`.word[data-index="${state.currentIndex}"]`);
   if (wordEl) {
+    // Mark chars the user never reached as missed
+    wordEl.querySelectorAll('.char:not(.extra)').forEach((charEl, i) => {
+      if (i >= typed.length) charEl.classList.add('missed');
+    });
     wordEl.classList.remove('current');
     wordEl.classList.add(errors === 0 ? 'done-correct' : 'done-incorrect');
   }
@@ -839,9 +964,11 @@ function updateWeights() {
   state.wordStats.forEach(s => {
     if (countErrors(s.typed, s.word) > 0 || slow.has(s.word)) {
       weights[s.word] = Math.min((weights[s.word] || 1) + 2, 10);
-      getSimilarWords(s.word).forEach(w => {
-        weights[w] = Math.min((weights[w] || 1) + 1, 10);
-      });
+      if (state.mode !== 'vocab') {
+        getSimilarWords(s.word).forEach(w => {
+          weights[w] = Math.min((weights[w] || 1) + 1, 10);
+        });
+      }
     } else if ((weights[s.word] || 1) > 1) {
       weights[s.word] = Math.max(1, weights[s.word] - 1);
     }
@@ -853,7 +980,7 @@ function showResults(wpm, raw, acc, con, weakWords) {
   document.getElementById('result-raw').textContent = raw;
   document.getElementById('result-acc').textContent = acc + '%';
   document.getElementById('result-con').textContent = con + '%';
-  const headings = { chars: 'weak chars', left: 'weak chars (left hand)', right: 'weak chars (right hand)' };
+  const headings = { chars: 'weak chars', left: 'weak chars (left hand)', right: 'weak chars (right hand)', vocab: 'weak vocab' };
   document.querySelector('.weak-words-heading').textContent =
     headings[state.mode] || 'weak words';
   const list = document.getElementById('weak-words-list');
@@ -905,3 +1032,41 @@ document.getElementById('next-round-btn').addEventListener('click', () => {
 
 // ── Initialize — show words immediately on load ───────────────
 startRound('words', 25);
+
+// ── Vocab custom word panel ────────────────────────────────────
+document.getElementById('vocab-panel-btn').addEventListener('click', () => {
+  const panel = document.getElementById('vocab-panel');
+  const ta = document.getElementById('vocab-textarea');
+  if (panel.classList.contains('visible')) {
+    panel.classList.remove('visible');
+    return;
+  }
+  try {
+    const custom = JSON.parse(localStorage.getItem('vocabCustom') || '[]');
+    ta.value = custom.map(e => `${e.word}: ${e.meaning}`).join('\n');
+  } catch {
+    ta.value = '';
+  }
+  panel.classList.add('visible');
+  ta.focus();
+});
+
+document.getElementById('vocab-save-btn').addEventListener('click', () => {
+  const ta = document.getElementById('vocab-textarea');
+  const entries = ta.value
+    .split('\n')
+    .map(line => {
+      const idx = line.indexOf(':');
+      if (idx < 1) return null;
+      const word = line.slice(0, idx).trim().toLowerCase();
+      const meaning = line.slice(idx + 1).trim();
+      return word && meaning ? { word, meaning } : null;
+    })
+    .filter(Boolean);
+  localStorage.setItem('vocabCustom', JSON.stringify(entries));
+  document.getElementById('vocab-panel').classList.remove('visible');
+});
+
+document.getElementById('vocab-cancel-btn').addEventListener('click', () => {
+  document.getElementById('vocab-panel').classList.remove('visible');
+});

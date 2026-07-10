@@ -335,6 +335,23 @@ header h1 {
   letter-spacing: 0.06em;
 }
 
+#vocab-meaning {
+  font-size: 0.9rem;
+  color: var(--text-soft);
+  letter-spacing: 0.04em;
+  display: none;
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+#vocab-meaning.visible {
+  display: block;
+}
+
+#vocab-meaning .vocab-label {
+  color: var(--text-dim);
+}
+
 #words-container {
   height: 12rem;
   overflow: hidden;
@@ -445,7 +462,12 @@ header h1 {
   opacity: 0.65;
 }
 
-.word.done-incorrect .char:not(.correct):not(.incorrect) {
+.word.done-incorrect .char.missed {
+  color: var(--incorrect);
+  opacity: 0.5;
+}
+
+.word.done-incorrect .char:not(.correct):not(.incorrect):not(.missed) {
   opacity: 0.2;
 }
 
@@ -557,6 +579,90 @@ header h1 {
 
 #next-round-btn:hover,
 #change-mode-btn:hover {
+  color: var(--text-main);
+  border-color: var(--text-muted);
+}
+
+#vocab-panel-btn {
+  background: none;
+  border: 1px solid var(--bg-tertiary);
+  color: var(--text-dim);
+  font-family: var(--font);
+  font-size: 0.9rem;
+  padding: 0.65rem 1.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: color 0.12s, border-color 0.12s;
+}
+
+#vocab-panel-btn:hover {
+  color: var(--text-muted);
+  border-color: var(--text-muted);
+}
+
+#vocab-panel {
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  max-width: 480px;
+}
+
+#vocab-panel.visible {
+  display: flex;
+}
+
+.vocab-panel-hint {
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+
+.vocab-panel-hint em {
+  color: var(--text-muted);
+  font-style: normal;
+}
+
+#vocab-textarea {
+  background: var(--bg-secondary);
+  border: 1px solid var(--bg-tertiary);
+  border-radius: 6px;
+  color: var(--text-main);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  padding: 0.75rem;
+  resize: vertical;
+  outline: none;
+  width: 100%;
+  line-height: 1.6;
+}
+
+#vocab-textarea:focus {
+  border-color: var(--text-muted);
+}
+
+.vocab-panel-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#vocab-save-btn,
+#vocab-cancel-btn {
+  background: none;
+  border: 1px solid var(--bg-tertiary);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: color 0.12s, border-color 0.12s;
+}
+
+#vocab-save-btn:hover,
+#vocab-cancel-btn:hover {
   color: var(--text-main);
   border-color: var(--text-muted);
 }

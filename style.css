@@ -96,6 +96,8 @@ body:not([data-screen="typing"]) #screen-typing, body:not([data-screen="results"
 .char.missed::after { content: '-'; }
 .char.extra { color: var(--red); font-weight: 700; }
 .char.extra::after { content: none; }
+/* A line under the whole word, so a mistake left behind is not lost among the struck letters */
+.word.wrong::after { content: ''; position: absolute; left: 0; right: 0; bottom: .28em; height: 2px; background: var(--red); }
 .word.shake { animation: shake 220ms; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 

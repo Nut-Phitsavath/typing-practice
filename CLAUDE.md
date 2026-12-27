@@ -35,7 +35,7 @@ No build, no install, no lint step. Tests for `progress.js`: `node --test progre
 ### Rounds
 - Modes: `words`, `time`, `sentences`, `own`, `blank`, `lesson`, `chars`, `left`, `right`, `vocab`, `figures`. `HAND_MODES` are the drills weighted by key instead of by word. Every mode except `time` ends on its last word.
 - `state` is replaced by `startRound()`. The clock starts on the first key (`beginClock()`), and the timer reads the real clock instead of counting ticks.
-- A mistake shows the typed letter in red over the expected one (`data-typed` on `.char`).
+- A mistake shows the typed letter in red over the expected one (`data-typed` on `.char`). A word left with a mistake also gets a red underline (`.word.wrong`).
 
 ### Lessons and key speeds
 - `keyStats` holds strokes, time and misses per letter, number and symbol (`isTimed()`; capitals are left out, their time is mostly shift). `rankKeys()` scores letters against this typist's average letter, and the rest against the rest; `weakestKeys()` gives three once ten keys are known. Before that, lessons use `STARTER_KEYS`.

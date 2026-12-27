@@ -711,6 +711,7 @@ function advanceWord(typed) {
   const now = performance.now();
   state.wordStats.push({ word, typed, timeMs: now - state.wordStartTime });
   [...el.children].slice(typed.length).forEach(ch => ch.classList.add('missed'));
+  el.classList.toggle('wrong', typed !== word);
   $('typing-input').value = '';
   state.prevInputLen = 0;
   state.currentIndex++;

@@ -12,7 +12,7 @@
 <body>
   <main id="scene">
     <div id="desk-items">
-      <button id="progress-btn" class="desk-item"><b>Progress</b><span id="pile-speed"></span><span id="pile-note"></span></button>
+      <button id="progress-btn" class="desk-item"><b>Progress</b><span id="pile-speed"></span><span id="pile-note"></span><span id="pile-day"></span></button>
       <button id="lesson-btn" class="desk-item"><b>Next lesson</b><span id="lesson-keys"></span><span id="lesson-note"></span></button>
     </div>
 
@@ -75,6 +75,7 @@
               <button class="tab-btn" data-mode="left">left hand</button>
               <button class="tab-btn" data-mode="right">right hand</button>
               <button class="tab-btn" data-mode="vocab">vocab</button>
+              <button class="tab-btn" data-mode="figures">figures</button>
           </div>
         </nav>
         <div id="basket" aria-hidden="true">
@@ -139,6 +140,13 @@
                 <button class="mode-btn custom-trigger" data-mode="chars">other</button>
                 <input class="custom-input" type="number" min="1" max="200" placeholder="max 200" aria-label="How many, up to 200">
               </div>
+              <div class="value-set" data-mode="figures">
+                <button class="mode-btn" data-mode="figures" data-value="10">10</button>
+                <button class="mode-btn" data-mode="figures" data-value="20">20</button>
+                <button class="mode-btn" data-mode="figures" data-value="40">40</button>
+                <button class="mode-btn custom-trigger" data-mode="figures">other</button>
+                <input class="custom-input" type="number" min="1" max="200" placeholder="max 200" aria-label="How many, up to 200">
+              </div>
               <div class="value-set" data-mode="left">
                 <button class="mode-btn" data-mode="left" data-value="10">10</button>
                 <button class="mode-btn" data-mode="left" data-value="15">15</button>
@@ -181,6 +189,7 @@
       <h2 id="progress-title">Progress</h2>
       <button class="ink-btn" data-close>Close</button>
     </div>
+    <p id="day-note"></p>
     <p id="log-empty">No pages yet. Finish a round and it is written down here, on this device only.</p>
     <div id="progress-body">
       <section aria-labelledby="speed-title">
@@ -205,7 +214,17 @@
         <p id="key-detail" role="status"></p>
       </section>
     </div>
-    <button class="text-btn" id="log-clear-btn">Erase rounds and weak spots</button>
+    <div id="progress-foot">
+      <button class="text-btn" id="backup-save-btn">Save to a file</button>
+      <button class="text-btn" id="backup-load-btn">Load a saved file</button>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      <button class="text-btn" id="log-clear-btn">Erase rounds and weak spots</button>
+    </div>
+    <p id="backup-note" role="status"></p>
+    <div class="dialog-actions" id="backup-ask" hidden>
+      <button class="text-btn" id="backup-keep-btn">Keep what is here</button>
+      <button class="ink-btn" id="backup-replace-btn">Replace it</button>
+    </div>
   </dialog>
 
   <dialog id="own-dialog" aria-labelledby="own-title">

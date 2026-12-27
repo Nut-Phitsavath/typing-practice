@@ -29,16 +29,17 @@ No build, no install, no lint step. Tests for `progress.js`: `node --test progre
 ### Screen
 - `#carriage` (paper, bail, platen) moves left as a line fills and snaps back on a new line, with the bell. `#machine` holds the mode dial, length buttons, levers, typebars and keys.
 - `body[data-screen]` is `typing`, `results` or `writing`, set by `showScreen()`. The report is typed on the same paper. Progress, own text and vocab are native `<dialog>`s.
-- The ten `.tab-btn`s sit around the dial, five each side. Their order sets the pointer angle in `highlightLastMode()`.
+- The eleven `.tab-btn`s sit around the dial, five each side and one below. Their order sets the pointer angle in `highlightLastMode()`.
 - At 600px and below the keys, dial and typebars are hidden: the phone's own keyboard takes their place.
 
 ### Rounds
-- Modes: `words`, `time`, `sentences`, `own`, `blank`, `lesson`, `chars`, `left`, `right`, `vocab`. `HAND_MODES` are the letter drills. Every mode except `time` ends on its last word.
+- Modes: `words`, `time`, `sentences`, `own`, `blank`, `lesson`, `chars`, `left`, `right`, `vocab`, `figures`. `HAND_MODES` are the drills weighted by key instead of by word. Every mode except `time` ends on its last word.
 - `state` is replaced by `startRound()`. The clock starts on the first key (`beginClock()`), and the timer reads the real clock instead of counting ticks.
 - A mistake shows the typed letter in red over the expected one (`data-typed` on `.char`).
 
 ### Lessons and key speeds
-- `keyStats` holds strokes, time and misses per letter. `rankKeys()` scores them against this typist's own average; `weakestKeys()` gives three once ten letters are known. Before that, lessons use `STARTER_KEYS`.
+- `keyStats` holds strokes, time and misses per letter, number and symbol (`isTimed()`; capitals are left out, their time is mostly shift). `rankKeys()` scores letters against this typist's average letter, and the rest against the rest; `weakestKeys()` gives three once ten keys are known. Before that, lessons use `STARTER_KEYS`.
+- `figureWith(key)` makes a price, time or quoted name that uses a key. Every key in `FIGURE_ROWS` needs an entry in `FIGURES`, or it loops forever; a test covers this.
 - A round's strokes stay in `state.strokes` until `endRound()`, so a lesson can be compared with the saved average first.
 
 ### Race and blank page
@@ -50,6 +51,8 @@ No build, no install, no lint step. Tests for `progress.js`: `node --test progre
 
 ### Saved data
 - localStorage `typingPractice`: settings, last mode and lengths, adaptive weights, key speeds, place in the own text, last 200 rounds. Always read through `cleanSaved()`. `vocabCustom` holds the visitor's own vocab, `ownText` their pasted text (cleaned by `prepareText()`, Latin letters only).
+- `saved.day` is the last day typed on: its date, seconds and days in a row. Only finished rounds count.
+- Progress can be saved to a file and loaded back (`makeBackup()`, `readBackup()`). Loading replaces rounds, key speeds and settings, plus own text and vocab if the file has them, then reloads the page. The blank page is not in it.
 - Weights run from 1 to 10. Words not met in a round fade (`fadeWeights`), otherwise saved weights would all reach the cap.
 
 ### WPM

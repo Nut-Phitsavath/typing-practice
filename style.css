@@ -43,7 +43,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .desk-item:focus-visible { outline-color: var(--cream); }
 #lesson-keys, #pile-speed { font: 700 1.9rem/1 var(--type-font); white-space: nowrap; }
 #pile-speed:empty { display: none; }
-#pile-note, #lesson-note { font: 400 .95rem/1.35 var(--type-font); }
+#pile-note, #pile-day, #lesson-note { font: 400 .95rem/1.35 var(--type-font); }
 @media (min-width: 1260px) {
   #desk-items { position: absolute; inset: 7vh 0 auto; height: 0; }
   .desk-item { position: absolute; top: 0; width: 176px; padding: 18px 16px; }
@@ -61,6 +61,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .desk-item:hover { transform: translateY(-2px); }
   #lesson-keys, #pile-speed { font-size: 1.15rem; }
   #lesson-note, #pile-speed:not(:empty) + #pile-note { display: none; }
+  #pile-day { grid-column: 3; }
+  #pile-day:empty { display: none; }
 }
 
 /* ── Carriage ─────────────────────────── */
@@ -136,7 +138,7 @@ body:not([data-screen="typing"]) #screen-typing, body:not([data-screen="results"
 /* Names sit either side of the dial, as on a radio */
 #mode-toolbar { display: contents; }
 #mode-panel { grid-template-rows: repeat(20, 6.4px); column-gap: 12px; }
-#dial { grid-column: 2; grid-row: 3 / 19; }
+#dial { grid-column: 2; grid-row: 1 / 17; }
 .tab-btn { white-space: nowrap; padding: 0 9px; min-height: 25px; border-radius: 4px; font-size: .97rem; line-height: 1.2; font-weight: 500; }
 .tab-btn:nth-child(-n+5) { grid-column: 1; justify-self: end; }
 .tab-btn:nth-child(n+6) { grid-column: 3; justify-self: start; }
@@ -145,6 +147,7 @@ body:not([data-screen="typing"]) #screen-typing, body:not([data-screen="results"
 .tab-btn:nth-child(3), .tab-btn:nth-child(8) { grid-row: 9 / 13; }
 .tab-btn:nth-child(4), .tab-btn:nth-child(7) { grid-row: 5 / 9; }
 .tab-btn:nth-child(5), .tab-btn:nth-child(6) { grid-row: 1 / 5; }
+.tab-btn:nth-child(11) { grid-column: 2; grid-row: 17 / 21; justify-self: center; }
 .tab-btn:hover, .mode-btn:hover { background: rgb(255 255 255 / .22); }
 .tab-btn.active { background: var(--engraved); color: var(--cream); }
 
@@ -243,7 +246,11 @@ dialog textarea::placeholder { color: var(--pencil); }
 .dialog-actions { justify-content: space-between; }
 
 #progress-dialog { width: min(1040px, calc(100vw - 24px)); }
-#log-empty { margin-top: 14px; }
+#day-note { margin-top: 6px; }
+#log-empty { margin: 14px 0; }
+#progress-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+#log-clear-btn { margin-left: auto; }
+#backup-note:not(:empty) { margin-top: 10px; }
 #progress-body { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; margin: 20px 0 14px; }
 .section-head { min-height: 40px; }
 .section-head label { margin: 0; }
@@ -270,6 +277,7 @@ select { font: inherit; color: inherit; height: 36px; max-width: 210px; padding:
 #key-map div { display: flex; gap: 4px; margin-bottom: 4px; }
 #key-map div:nth-child(2) { padding-left: calc(var(--k) * .3); }
 #key-map div:nth-child(3) { padding-left: calc(var(--k) * .85); }
+#key-map div:nth-child(4) { margin-top: 14px; }
 #key-map button { width: var(--k); height: var(--k); border-radius: 26%; text-transform: uppercase; font-weight: 500; border: 1px dashed #a59c84; color: var(--pencil); }
 #key-map button[data-heat] { border: 0; color: var(--ink); background: var(--heat); }
 #key-map button:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -302,7 +310,7 @@ select { font: inherit; color: inherit; height: 36px; max-width: 210px; padding:
   #scene { justify-content: flex-start; padding: 10px 10px 20px; }
   #desk-items { width: 100%; margin: 0; padding-bottom: 12px; gap: 10px; }
   .desk-item { flex: 1 0 auto; justify-content: space-between; min-height: 44px; align-content: center; padding: 6px 12px; }
-  #pile-note { display: none; }
+  #pile-note, #pile-day { display: none; }
   #carriage { width: calc(100% - 44px); }
   #paper { width: calc(100% - 6px); padding: 16px 16px 30px; }
   .pulled { left: 3px; width: calc(100% - 6px); }

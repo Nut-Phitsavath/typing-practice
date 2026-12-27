@@ -139,9 +139,9 @@ function save() {
 const ALPHABET   = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const LEFT_HAND  = 'qwertasdfgzxcvb'.split('');
 const RIGHT_HAND = 'yuiophjklnm'.split('');
-const HAND_MODES = new Set(['chars', 'left', 'right']);
-const MODE_NAMES = { words: 'words', time: 'seconds', sentences: 'sentences', own: 'words of your text', blank: 'blank page', lesson: 'lesson words', chars: 'letter groups', left: 'left hand', right: 'right hand', vocab: 'vocab' };
-const modeLastValue = { words: 25, time: 30, sentences: 3, own: 50, lesson: 20, chars: 20, left: 10, right: 10, vocab: 10, ...saved.values };
+const HAND_MODES = new Set(['chars', 'left', 'right', 'figures']);
+const MODE_NAMES = { words: 'words', time: 'seconds', sentences: 'sentences', own: 'words of your text', blank: 'blank page', lesson: 'lesson words', chars: 'letter groups', left: 'left hand', right: 'right hand', vocab: 'vocab', figures: 'figures' };
+const modeLastValue = { words: 25, time: 30, sentences: 3, own: 50, lesson: 20, chars: 20, left: 10, right: 10, vocab: 10, figures: 20, ...saved.values };
 
 const roundName = (mode, value) => `${value} ${value === 1 && mode === 'sentences' ? 'sentence' : MODE_NAMES[mode] || mode}`;
 
@@ -254,7 +254,11 @@ function ownWords() {
 
 const STARTER_KEYS = ['e', 't', 'a'];
 const lessonFocus = () => { const weak = weakestKeys(keyStats); return weak.length ? weak : STARTER_KEYS; };
-const listKeys = keys => keys.map(k => k.toUpperCase()).join(', ').replace(/, (\w)$/, ' and $1');
+// Marks too small to read in a list, or that would look like part of the sentence
+const KEY_NAMES = { ',': 'comma', '.': 'full stop', ';': 'semicolon', ':': 'colon', "'": 'apostrophe', '"': 'quote mark', '-': 'hyphen', _: 'underscore', '!': 'exclamation mark', '?': 'question mark' };
+const keyName = key => KEY_NAMES[key] || key.toUpperCase();
+const capital = s => s[0].toUpperCase() + s.slice(1);
+const listKeys = keys => keys.map(keyName).join(', ').replace(/, ([^,]+)$/, ' and $1');
 
 /** The key goes down and its typebar swings up to the paper. */
 function strike(char) {
@@ -320,6 +324,10 @@ function weightedCharPick(prev, alpha) {
   return alpha[alpha.length - 1];
 }
 
+function selectFigures(count) {
+  return Array.from({ length: count }, () => figureWith(weightedCharPick(null, FIGURE_KEYS)));
+}
+
 function generateCharWords(count, alpha) {
   alpha = alpha || ALPHABET;
   const words = [];
@@ -344,8 +352,8 @@ function highlightLastMode() {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', on);
     if (on) {
-      // Five names each side of the dial; the pointer turns to the lit one
-      const angle = i < 5 ? -132 + i * 21 : 48 + (i - 5) * 21;
+      // Five names each side of the dial and one below; the pointer turns to the lit one
+      const angle = i < 5 ? -132 + i * 21 : i < 10 ? 48 + (i - 5) * 21 : 180;
       $('pointer').style.transform = `rotate(${angle}deg)`;
       // Phones show the names in a swipe row; scrollIntoView would also move the page
       const row = $('mode-toolbar');
@@ -392,6 +400,7 @@ function startRound(mode, value, focus = lessonFocus()) {
     words = all.slice(ownFrom, ownFrom + value);
   } else if (mode === 'lesson') words = lessonWords(focus, WORDS, value);
   else if (mode === 'sentences') words = selectSentences(value);
+  else if (mode === 'figures') words = selectFigures(value);
   else if (mode === 'chars') words = generateCharWords(value, ALPHABET);
   else if (mode === 'left') words = generateCharWords(value, LEFT_HAND);
   else if (mode === 'right') words = generateCharWords(value, RIGHT_HAND);
@@ -466,6 +475,7 @@ function renderDesk() {
   $('pile-speed').textContent = last ? `${last.wpm} wpm` : '';
   $('pile-note').textContent = last ? `${last.acc}% right on your last page, ${roundName(last.mode, last.value)}` : 'Finished pages land here';
   const weak = weakestKeys(keyStats);
+  $('pile-day').textContent = dayNote(saved.day);
   $('lesson-keys').textContent = (weak.length ? weak : STARTER_KEYS).join(' ').toUpperCase();
   $('lesson-note').textContent = weak.length ? 'Your hardest keys right now' : 'A starter, until your own hard keys show up';
 }
@@ -748,9 +758,9 @@ function handleInput(e) {
   }
   const grew = typed.length > state.prevInputLen;
   const at = performance.now();
-  const key = word[typed.length - 1]?.toLowerCase();
+  const key = word[typed.length - 1];
   // One letter at a time, and not after a pause: a phone's whole-word guess says nothing about a key
-  if (typed.length === state.prevInputLen + 1 && /^[a-z]$/.test(key) && state.lastKeyAt && at - state.lastKeyAt < 2000) {
+  if (typed.length === state.prevInputLen + 1 && isTimed(key) && state.lastKeyAt && at - state.lastKeyAt < 2000) {
     addStroke(state.strokes, key, at - state.lastKeyAt, typed.at(-1) !== word[typed.length - 1]);
   }
   state.lastKeyAt = at;
@@ -1012,7 +1022,7 @@ function updateCharWeights() {
   const bigramErr = state.bigramErrors;
 
   // Char weights — boost errored chars, decay clean ones
-  ALPHABET.forEach(ch => {
+  (state.mode === 'figures' ? FIGURE_KEYS : ALPHABET).forEach(ch => {
     if ((charErr[ch] || 0) > 0) {
       charWeights[ch] = Math.min((charWeights[ch] || 1) + 2, 10);
     } else if ((charWeights[ch] || 1) > 1) {
@@ -1113,7 +1123,7 @@ function showResults(round, best) {
   const letters = HAND_MODES.has(state.mode);
   const focus = lessonFocus();
   $('report-lesson-btn').textContent = `Practise ${listKeys(focus)}`;
-  document.querySelector('.weak-words-heading').textContent = letters ? 'Letters to practise' : 'Slowest and missed words';
+  document.querySelector('.weak-words-heading').textContent = state.mode === 'figures' ? 'Keys to practise' : letters ? 'Letters to practise' : 'Slowest and missed words';
   const weak = letters ? getWeakChars() : getWeakWords();
   $('weak-words-list').replaceChildren(...(weak.length ? weak : ['None this time.']).map(w => {
     const tag = document.createElement('span');
@@ -1149,6 +1159,7 @@ function endRound() {
   if (state.mode === 'own') round.value = state.words.length; // the last stretch may be shorter
   const best = bestFor(saved.log, round.mode, round.value);
   saved.log = addRound(saved.log, round);
+  saved.day = addTime(saved.day, seconds);
   if (state.mode === 'own') {
     const to = state.ownFrom + state.words.length;
     saved.ownAt = to < ownWords().length ? to : 0;
@@ -1187,8 +1198,10 @@ const shortDate = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric
 
 function renderProgress() {
   const { log } = saved;
+  $('day-note').textContent = dayNote(saved.day);
   $('log-empty').hidden = log.length > 0;
-  $('progress-body').hidden = $('log-clear-btn').hidden = log.length === 0;
+  $('progress-body').hidden = $('log-clear-btn').hidden = $('backup-save-btn').hidden = log.length === 0;
+  askBackup(null);
   $('log-clear-btn').classList.remove('sure');
   $('log-clear-btn').textContent = 'Erase rounds and weak spots';
   if (!log.length) return;
@@ -1281,20 +1294,21 @@ function drawChart(rounds) {
 function renderKeyMap() {
   const ranked = rankKeys(keyStats);
   const by = Object.fromEntries(ranked.map(k => [k.key, k]));
-  const times = ranked.map(k => k.ms).sort((a, b) => a - b);
   const weak = weakestKeys(keyStats);
   $('keys-summary').textContent = weak.length
-    ? `${listKeys(weak)} cost you the most, counting speed and misses. Press any key to practise it.`
+    ? `${capital(listKeys(weak))} cost you the most, counting speed and misses. Letters are compared with letters, the rest with the rest. Press any key to practise it.`
     : 'Not enough typing yet to compare your keys. A few more rounds will fill this in.';
   $('key-detail').textContent = '';
-  $('key-map').replaceChildren(...['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(letters => {
+  $('key-map').replaceChildren(...['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ...FIGURE_ROWS].map(chars => {
     const row = document.createElement('div');
-    for (const c of letters) {
+    const times = ranked.filter(k => isLetter(k.key) === isLetter(chars[0])).map(k => k.ms);
+    for (const c of chars) {
       const k = by[c];
       const btn = document.createElement('button');
       btn.textContent = c;
       if (k) btn.dataset.heat = Math.min(4, Math.floor((times.filter(t => t < k.ms).length / times.length) * 5));
-      const detail = k ? `${c.toUpperCase()}: ${Math.round(k.ms)} ms to reach, missed ${Math.round(k.miss * 100)}% of the time` : `${c.toUpperCase()}: not typed enough yet`;
+      const name = capital(keyName(c));
+      const detail = k ? `${name}: ${Math.round(k.ms)} ms to reach, missed ${Math.round(k.miss * 100)}% of the time` : `${name}: not typed enough yet`;
       btn.setAttribute('aria-label', `${detail}. Practise it`);
       const tell = () => { $('key-detail').textContent = detail; };
       btn.addEventListener('pointerenter', tell);
@@ -1307,7 +1321,8 @@ function renderKeyMap() {
 }
 
 $('progress-filter').addEventListener('change', renderSpeed);
-$('progress-btn').addEventListener('click', () => { renderProgress(); $('progress-dialog').showModal(); });
+function openProgress() { renderProgress(); $('progress-dialog').showModal(); }
+$('progress-btn').addEventListener('click', openProgress);
 
 $('log-clear-btn').addEventListener('click', e => {
   const btn = e.currentTarget;
@@ -1317,10 +1332,59 @@ $('log-clear-btn').addEventListener('click', e => {
     return;
   }
   saved.log = [];
+  saved.day = null;
   for (const w of [weights, charWeights, bigramWeights, keyStats]) for (const k of Object.keys(w)) delete w[k];
   save();
   renderProgress();
   renderDesk();
+});
+
+// ── Progress as a file ────────────────────────────────────────
+function download(name, text, type) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = `${name} ${new Date().toLocaleDateString('en-CA')}.${type === 'text/plain' ? 'txt' : 'json'}`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const countRounds = n => `${n} ${n === 1 ? 'round' : 'rounds'}`;
+let _backup = null;
+
+/** Shows what a chosen file would replace; nothing changes until "Replace it". */
+function askBackup(backup, note = '') {
+  _backup = backup;
+  $('backup-note').textContent = note;
+  $('backup-ask').hidden = !backup;
+  if (note) $(backup ? 'backup-ask' : 'backup-note').scrollIntoView({ block: 'nearest' }); // the window scrolls on a phone
+}
+
+$('backup-save-btn').addEventListener('click', () => {
+  const custom = getVocabList().slice(VOCAB_LIST.length);
+  download('typing progress', makeBackup(saved, ownWords().join(' '), custom), 'application/json');
+  askBackup(null, 'Saved to your downloads: rounds, key speeds, settings, your own text and vocab. The blank page is not in it.');
+});
+$('backup-load-btn').addEventListener('click', () => $('backup-file').click());
+$('backup-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const backup = readBackup(await file.text());
+  e.target.value = ''; // so the same file can be chosen again
+  if (backup.error) { askBackup(null, backup.error); return; }
+  const parts = [countRounds(saved.log.length), 'key speeds', 'settings', backup.ownText && 'own text', backup.vocab.length && 'vocab list'].filter(Boolean);
+  askBackup(backup, `This file has ${countRounds(backup.saved.log.length)}. It replaces the ${parts.join(', ').replace(/, ([^,]+)$/, ' and $1')} kept here. This cannot be undone.`);
+  $('backup-keep-btn').focus();
+});
+$('backup-keep-btn').addEventListener('click', () => { askBackup(null, 'Nothing was changed.'); $('backup-load-btn').focus(); });
+$('backup-replace-btn').addEventListener('click', () => {
+  const { saved: next, ownText, vocab } = _backup;
+  try {
+    if (ownText) localStorage.setItem('ownText', ownText); else next.ownAt = saved.ownAt;
+    if (vocab.length) localStorage.setItem('vocabCustom', JSON.stringify(vocab));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(next));
+  } catch { askBackup(null, 'This browser would not save it. Private windows often block saving.'); return; }
+  history.replaceState('loaded', ''); // survives the reload, to come back to this window
+  location.reload();
 });
 
 // ── Blank page: no test, just a sheet to write on ─────────────
@@ -1369,13 +1433,7 @@ writing.addEventListener('input', e => {
   playKey(!c || c === ' ' ? 'space' : 'key');
 });
 
-$('blank-save-btn').addEventListener('click', () => {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([writing.value], { type: 'text/plain' }));
-  link.download = `typed page ${new Date().toLocaleDateString('en-CA')}.txt`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-});
+$('blank-save-btn').addEventListener('click', () => download('typed page', writing.value, 'text/plain'));
 $('blank-print-btn').addEventListener('click', () => window.print());
 // Also covers the browser's own print command
 window.addEventListener('beforeprint', () => { $('print-sheet').textContent = state.mode === 'blank' ? writing.value : ''; });
@@ -1436,3 +1494,8 @@ $('vocab-save-btn').addEventListener('click', () => {
 // ── Start where the last visit ended ──────────────────────────
 const firstMode = MODE_NAMES[saved.mode] && (saved.mode !== 'own' || ownWords().length) ? saved.mode : 'words';
 startRound(firstMode, modeLastValue[firstMode]);
+if (history.state === 'loaded') {
+  history.replaceState(null, '');
+  openProgress();
+  askBackup(null, 'Your file is loaded.');
+}

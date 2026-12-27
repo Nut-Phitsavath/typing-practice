@@ -15,17 +15,30 @@ function cleanWeights(raw) {
   return out;
 }
 
+// Number row, the same row with shift, then the symbol keys without and with shift
+const FIGURE_ROWS = ['1234567890', '!@#$%^&*()', "-=[];',./", '_+{}:"<>?'];
+const FIGURE_KEYS = [...FIGURE_ROWS.join('')];
+const isLetter = key => /^[a-z]$/.test(key);
+/** Capitals are left out: their time is mostly the shift key, and would make the letter look slow. */
+const isTimed = key => isLetter(key) || FIGURE_KEYS.includes(key);
+
 /** Per key: how often it was met, total milliseconds, and misses. */
 function cleanKeys(raw) {
   const out = {};
   if (isObj(raw)) {
     for (const [k, v] of Object.entries(raw)) {
-      if (/^[a-z]$/.test(k) && isObj(v) && v.n > 0 && [v.n, v.ms, v.miss].every(Number.isFinite)) {
+      if (isTimed(k) && isObj(v) && v.n > 0 && [v.n, v.ms, v.miss].every(Number.isFinite)) {
         out[k] = { n: v.n, ms: v.ms, miss: v.miss };
       }
     }
   }
   return out;
+}
+
+/** Typing time on the last day used, and how many days in a row led up to it. */
+function cleanDay(d) {
+  return isObj(d) && /^\d{4}-\d\d-\d\d$/.test(d.date) && d.seconds >= 0 && Number.isFinite(d.seconds) && Number.isInteger(d.run) && d.run > 0
+    ? { date: d.date, seconds: d.seconds, run: d.run } : null;
 }
 
 /** Turns whatever was in storage into a complete, safe object. */
@@ -46,6 +59,7 @@ function cleanSaved(raw) {
     bigramWeights: cleanWeights(s.bigramWeights),
     keys: cleanKeys(s.keys),
     ownAt: Number.isInteger(s.ownAt) && s.ownAt > 0 ? s.ownAt : 0,
+    day: cleanDay(s.day),
     log: (Array.isArray(s.log) ? s.log : [])
       .filter(r => isObj(r) && typeof r.mode === 'string' && numbers.every(n => Number.isFinite(r[n])))
       .slice(-MAX_LOG),
@@ -54,6 +68,22 @@ function cleanSaved(raw) {
 
 function addRound(log, round) {
   return [...log, round].slice(-MAX_LOG);
+}
+
+/** The date where the typist is, `ago` days back. */
+const dateOf = (now, ago = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago).toLocaleDateString('en-CA');
+
+function addTime(day, seconds, now = new Date()) {
+  const date = dateOf(now);
+  if (day?.date === date) return { ...day, seconds: day.seconds + seconds };
+  return { date, seconds, run: day?.date === dateOf(now, 1) ? day.run + 1 : 1 };
+}
+
+function dayNote(day, now = new Date()) {
+  if (!day) return '';
+  const today = day.date === dateOf(now);
+  const time = !today ? 'Nothing typed today yet' : day.seconds < 60 ? 'Under a minute today' : `${Math.round(day.seconds / 60)} min today`;
+  return day.run > 1 && (today || day.date === dateOf(now, 1)) ? `${time}, ${day.run} days running` : time;
 }
 
 /** Best earlier speed for the same mode and length, or null. */
@@ -101,24 +131,47 @@ function addStroke(keys, key, ms, missed) {
 
 const MIN_STROKES = 8;
 
-/** Every letter met often enough, hardest first. Score 1 is this typist's average key. */
+/**
+ * Every key met often enough, hardest first. Score 1 is this typist's average key of the same kind:
+ * numbers and symbols are slower for everyone, so against letters they would fill every lesson.
+ */
 function rankKeys(keys) {
-  const known = Object.entries(keys).filter(([, k]) => k.n >= MIN_STROKES);
-  const total = known.reduce((t, [, k]) => ({ n: t.n + k.n, ms: t.ms + k.ms }), { n: 0, ms: 0 });
-  if (!total.ms) return [];
-  const usual = total.ms / total.n;
-  return known
-    .map(([key, k]) => ({ key, ms: k.ms / k.n, miss: k.miss / k.n, score: k.ms / k.n / usual + 3 * k.miss / k.n }))
-    .sort((a, b) => b.score - a.score);
+  const known = Object.entries(keys).filter(([, k]) => k.n >= MIN_STROKES && k.ms > 0);
+  return [known.filter(([key]) => isLetter(key)), known.filter(([key]) => !isLetter(key))].flatMap(kind => {
+    const usual = kind.reduce((t, [, k]) => t + k.ms, 0) / kind.reduce((t, [, k]) => t + k.n, 0);
+    return kind.map(([key, k]) => ({ key, ms: k.ms / k.n, miss: k.miss / k.n, score: k.ms / k.n / usual + 3 * k.miss / k.n }));
+  }).sort((a, b) => b.score - a.score);
 }
 
-/** The three hardest keys, once enough of the alphabet has been met to compare. */
+/** The three hardest keys, once enough keys have been met to compare. */
 function weakestKeys(keys) {
   const ranked = rankKeys(keys);
   return ranked.length < 10 ? [] : ranked.slice(0, 3).map(r => r.key);
 }
 
-/** A few warm-up groups on the keys alone, then real words that use them most. */
+const NAMES = ['Lisbon', 'Okada', 'Carl', 'Monday', 'April', 'Greta', 'Vienna', 'Hugo', 'Friday', 'Kim', 'Zoe', 'Paris'];
+const two = n => String(n).padStart(2, '0');
+// n(a, b) is a whole number from a to b
+const FIGURES = [
+  n => `${n(1900, 2029)}`, n => `${n(1, 12)}:${two(n(0, 59))}`, n => `${n(1, 28)}/${n(1, 12)}`, n => `${n(1, 40)},${n(100, 999)}`,
+  n => `$${n(1, 99)}.${two(n(0, 99))}`, n => `${n(2, 99)}%`, n => `#${n(1, 99)}`, n => `(${n(10, 999)})`, n => `${n(1, 9)}-${n(10, 30)}`,
+  n => `+${n(10, 99)}`, n => `${n(2, 12)}*${n(2, 12)}`, n => `x=${n(1, 99)}`, n => `${n(2, 20)}^${n(2, 9)}`,
+  n => `[${n(1, 99)}]`, n => `{${n(1, 99)}}`, n => `${n(1, 49)}<${n(50, 99)}`, n => `${n(50, 99)}>${n(1, 49)}`,
+  n => `page_${n(1, 99)}`, () => 'Q&A', (n, name) => `@${name.toLowerCase()}`,
+  (n, name) => `"${name}"`, (n, name) => `'${name}'`, (n, name) => `${name}'s`, (n, name) => `${name},`, (n, name) => `${name}.`,
+  (n, name) => `${name};`, (n, name) => `${name}:`, (n, name) => `${name}?`, (n, name) => `${name}!`,
+];
+
+/** A number, price, time or quoted name that uses this key. Only for FIGURE_KEYS: no figure has any other. */
+function figureWith(key, random = Math.random) {
+  const n = (a, b) => a + Math.floor(random() * (b - a + 1));
+  let figure;
+  do figure = FIGURES[n(0, FIGURES.length - 1)](n, NAMES[n(0, NAMES.length - 1)]);
+  while (!figure.includes(key));
+  return figure;
+}
+
+/** A few warm-up groups on the keys alone, then real words and figures that use them most. */
 function lessonWords(focus, words, count, random = Math.random) {
   const pick = list => list[Math.floor(random() * list.length)];
   const warmUps = Math.min(4, Math.floor(count / 3));
@@ -128,7 +181,10 @@ function lessonWords(focus, words, count, random = Math.random) {
   }
   const scored = words.map(w => ({ w, score: [...w].filter(c => focus.includes(c)).length / w.length })).filter(x => x.score > 0);
   let pool = [...scored];
-  while (out.length < count && scored.length) {
+  while (out.length < count) {
+    const key = pick(focus);
+    if (!isLetter(key)) { out.push(figureWith(key, random)); continue; }
+    if (!scored.length) break;
     if (!pool.length) pool = [...scored];
     let r = random() * pool.reduce((s, x) => s + x.score ** 2, 0);
     const at = pool.findIndex(x => (r -= x.score ** 2) <= 0);
@@ -149,6 +205,22 @@ function prepareText(raw) {
   return { text };
 }
 
+/** Everything worth keeping if this browser's data is cleared, as the text of a file. */
+const makeBackup = (saved, ownText, vocab) => JSON.stringify({ app: 'typingPractice', saved, ownText, vocab });
+
+/** A backup file made safe to store, or the reason it cannot be used. */
+function readBackup(text) {
+  let file;
+  try { file = JSON.parse(text); } catch { /* not JSON: refused below */ }
+  if (!isObj(file) || file.app !== 'typingPractice' || !isObj(file.saved)) return { error: 'That file was not saved from here, so nothing was changed.' };
+  const lines = (Array.isArray(file.vocab) ? file.vocab : []).filter(isObj).map(e => `${e.word}: ${e.meaning}`);
+  return {
+    saved: cleanSaved(file.saved),
+    ownText: typeof file.ownText === 'string' ? prepareText(file.ownText).text || '' : '',
+    vocab: parseVocab(lines.join('\n')).entries,
+  };
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { MAX_LOG, cleanSaved, addRound, bestFor, fadeWeights, parseVocab, plainPunctuation, addStroke, rankKeys, weakestKeys, lessonWords, prepareText };
+  module.exports = { MAX_LOG, cleanSaved, addRound, bestFor, fadeWeights, parseVocab, plainPunctuation, addStroke, rankKeys, weakestKeys, FIGURE_KEYS, figureWith, lessonWords, prepareText, addTime, dayNote, makeBackup, readBackup };
 }

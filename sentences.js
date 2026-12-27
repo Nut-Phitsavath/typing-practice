@@ -42,3 +42,35 @@ const SENTENCES = [
   "You can borrow the bicycle, but mind the front brake.",
   "The last page was missing, so we made up an ending.",
 ];
+
+// Out of copyright, each checked against the Project Gutenberg text of the book it is from
+const QUOTES = [
+  ["It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.", "Jane Austen"], // Pride and Prejudice
+  ["It is not down in any map; true places never are.", "Herman Melville"], // Moby Dick
+  ["Better sleep with a sober cannibal than a drunken Christian.", "Herman Melville"], // Moby Dick
+  ["It was the best of times, it was the worst of times.", "Charles Dickens"], // A Tale of Two Cities
+  ["Happy families are all alike; every unhappy family is unhappy in its own way.", "Leo Tolstoy"], // Anna Karenina, tr. Garnett
+  ["Brevity is the soul of wit.", "William Shakespeare"], // Hamlet
+  ["Give every man thine ear, but few thy voice.", "William Shakespeare"], // Hamlet
+  ["There is nothing either good or bad but thinking makes it so.", "William Shakespeare"], // Hamlet
+  ["The course of true love never did run smooth.", "William Shakespeare"], // A Midsummer Night's Dream
+  ["The fool doth think he is wise, but the wise man knows himself to be a fool.", "William Shakespeare"], // As You Like It
+  ["I can resist everything except temptation.", "Oscar Wilde"], // Lady Windermere's Fan
+  ["We are all in the gutter, but some of us are looking at the stars.", "Oscar Wilde"], // Lady Windermere's Fan
+  ["The truth is rarely pure and never simple.", "Oscar Wilde"], // The Importance of Being Earnest
+  ["The mass of men lead lives of quiet desperation.", "Henry David Thoreau"], // Walden
+  ["Our life is frittered away by detail.", "Henry David Thoreau"], // Walden
+  ["It's no use going back to yesterday, because I was a different person then.", "Lewis Carroll"], // Alice's Adventures in Wonderland
+  ["Sometimes I've believed as many as six impossible things before breakfast.", "Lewis Carroll"], // Through the Looking-Glass
+  ["I am no bird; and no net ensnares me.", "Charlotte Bront\u00eb"], // Jane Eyre
+  ["I'm not afraid of storms, for I'm learning how to sail my ship.", "Louisa May Alcott"], // Little Women
+  ["A little learning is a dangerous thing.", "Alexander Pope"], // An Essay on Criticism
+  ["To err is human, to forgive, divine.", "Alexander Pope"], // An Essay on Criticism
+  ["Reading maketh a full man; conference a ready man; and writing an exact man.", "Francis Bacon"], // Essays
+  ["You see, but you do not observe.", "Arthur Conan Doyle"], // The Adventures of Sherlock Holmes
+  ["It is a capital mistake to theorise before one has data.", "Arthur Conan Doyle"], // The Adventures of Sherlock Holmes
+  ["Where you tend a rose, my lad, a thistle cannot grow.", "Frances H. Burnett"], // The Secret Garden
+  ["What do we live for, if it is not to make life less difficult to each other?", "George Eliot"], // Middlemarch
+];
+
+if (typeof module !== 'undefined') module.exports = { SENTENCES, QUOTES };

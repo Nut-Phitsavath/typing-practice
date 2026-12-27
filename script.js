@@ -301,13 +301,14 @@ function selectWords(count) {
   return result;
 }
 
+/** Each word with who wrote it, or '' for the plain sentences. */
 function selectSentences(count) {
-  const pool = [...SENTENCES];
+  const pool = [...SENTENCES.map(text => [text, '']), ...QUOTES];
   const result = [];
   while (result.length < count && pool.length) {
     result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   }
-  return result.join(' ').split(' ');
+  return result.flatMap(([text, author]) => text.split(' ').map(word => ({ word, author })));
 }
 
 function weightedCharPick(prev, alpha) {
@@ -343,6 +344,7 @@ function generateCharWords(count, alpha) {
 // ── State ─────────────────────────────────────────────────────
 let state = { mode: null, value: null, words: [], currentIndex: 0, timerInterval: null, wordStats: [] };
 let _vocabMeanings = [];
+let _authors = []; // sentences mode, one per word
 
 const modeBtns = [...document.querySelectorAll('.tab-btn')];
 
@@ -399,7 +401,11 @@ function startRound(mode, value, focus = lessonFocus(), again = null) {
     ownFrom = saved.ownAt < all.length ? saved.ownAt : 0;
     words = all.slice(ownFrom, ownFrom + value);
   } else if (mode === 'lesson') words = lessonWords(focus, WORDS, value);
-  else if (mode === 'sentences') words = selectSentences(value);
+  else if (mode === 'sentences') {
+    const picked = selectSentences(value);
+    words = picked.map(e => e.word);
+    _authors = picked.map(e => e.author);
+  }
   else if (mode === 'figures') words = selectFigures(value);
   else if (mode === 'chars') words = generateCharWords(value, ALPHABET);
   else if (mode === 'left') words = generateCharWords(value, LEFT_HAND);
@@ -630,6 +636,7 @@ function renderWords() {
 
 function showMeaning() {
   if (state.mode === 'vocab') $('vocab-meaning').textContent = _vocabMeanings[state.currentIndex] || '';
+  if (state.mode === 'sentences') $('timer-display').textContent = _authors[state.currentIndex] || roundName(state.mode, state.value);
 }
 
 const MAX_EXTRA = 15;

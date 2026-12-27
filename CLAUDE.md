@@ -11,7 +11,7 @@ Pure static typing practice webapp — no build step, no framework, no dependenc
 - `style.css` — Olivetti-style enamel typewriter on dark wood, lit from the upper left. Red is only for mistakes. Desk texture and its credit are in `img/`
 - `script.js` — all app logic (`'use strict'`, no modules)
 - `progress.js` — saved progress and text helpers, no DOM
-- `sentences.js` — text for sentences mode; only characters that have a key in `KEYBOARD_ROWS`
+- `sentences.js` — text for sentences mode, and `QUOTES` with their authors, shown above the text while a quote is typed. Quotes are out of copyright and checked against the book; only characters that have a key in `KEYBOARD_ROWS`
 
 ## Running Locally
 

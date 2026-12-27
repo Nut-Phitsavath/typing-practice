@@ -133,3 +133,12 @@ test('words to practise come back three times each, never twice in a row', () =>
   assert.deepEqual(p.repeatWords(['a']), ['a', 'a', 'a']);
   assert.equal(p.repeatWords([...'abcdefghijklmno']).length, 30, 'ten words at most');
 });
+
+test('every sentence and quote can be typed on the drawn keyboard, and quotes name their author', () => {
+  const { SENTENCES, QUOTES } = require('./sentences.js');
+  for (const text of [...SENTENCES, ...QUOTES.map(q => q[0])]) {
+    assert.ok([...text].every(c => c === ' ' || /[a-z]/i.test(c) || p.FIGURE_KEYS.includes(c)), text);
+    assert.ok(!/ {2}|^ | $/.test(text), text);
+  }
+  assert.ok(QUOTES.every(q => q.length === 2 && q[1]));
+});

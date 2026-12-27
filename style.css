@@ -313,6 +313,10 @@ select { font: inherit; color: inherit; height: 36px; max-width: 210px; padding:
   #desk-items { width: 100%; margin: 0; padding-bottom: 12px; gap: 10px; }
   .desk-item { flex: 1 0 auto; justify-content: space-between; min-height: 44px; align-content: center; padding: 6px 12px; }
   #pile-note, #pile-day { display: none; }
+  /* Two lines each: a long author's name beside "52 wpm, level with your best" */
+  #typing-header { gap: 12px; font-size: .88rem; min-height: 2.6em; }
+  #typing-header span { white-space: normal; }
+  #live-wpm { flex: none; max-width: 16ch; text-align: right; }
   #carriage { width: calc(100% - 44px); }
   #paper { width: calc(100% - 6px); padding: 16px 16px 30px; }
   .pulled { left: 3px; width: calc(100% - 6px); }

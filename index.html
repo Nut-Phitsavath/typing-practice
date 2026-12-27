@@ -3,177 +3,237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>typing practice</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#2a1710">
+  <title>Typing practice</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/courier-prime-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app">
-    <header>
-      <h1>typing practice</h1>
-    </header>
-
-    <!-- Config bar — always visible -->
-    <div id="config-bar">
-      <div id="mode-toolbar">
-        <button class="tab-btn active" data-mode="words">words</button>
-        <button class="tab-btn" data-mode="time">time</button>
-        <span class="tab-sep"></span>
-        <button class="tab-btn" data-mode="chars">chars</button>
-        <div class="hand-toggle">
-          <button class="tab-btn hand-left" data-mode="left">left</button>
-          <button class="tab-btn hand-right" data-mode="right">right</button>
-        </div>
-        <button class="tab-btn" data-mode="vocab">vocab</button>
-        <span class="tab-sep"></span>
-        <div id="mode-value-area">
-          <div class="value-set active" data-mode="words">
-            <button class="mode-btn" data-mode="words" data-value="10">10</button>
-            <button class="mode-btn" data-mode="words" data-value="25">25</button>
-            <button class="mode-btn" data-mode="words" data-value="50">50</button>
-            <span class="mode-custom-wrap">
-              <button class="mode-btn custom-trigger" data-mode="words">custom</button>
-              <input class="custom-input" type="number" min="1" max="500" placeholder="n">
-            </span>
-          </div>
-          <div class="value-set" data-mode="time">
-            <button class="mode-btn" data-mode="time" data-value="30">30s</button>
-            <button class="mode-btn" data-mode="time" data-value="60">60s</button>
-            <button class="mode-btn" data-mode="time" data-value="120">120s</button>
-            <span class="mode-custom-wrap">
-              <button class="mode-btn custom-trigger" data-mode="time">custom</button>
-              <input class="custom-input" type="number" min="5" max="600" placeholder="sec">
-            </span>
-          </div>
-          <div class="value-set" data-mode="chars">
-            <button class="mode-btn" data-mode="chars" data-value="20">20</button>
-            <button class="mode-btn" data-mode="chars" data-value="40">40</button>
-            <button class="mode-btn" data-mode="chars" data-value="60">60</button>
-            <span class="mode-custom-wrap">
-              <button class="mode-btn custom-trigger" data-mode="chars">custom</button>
-              <input class="custom-input" type="number" min="5" max="200" placeholder="n">
-            </span>
-          </div>
-          <div class="value-set" data-mode="left">
-            <button class="mode-btn" data-mode="left" data-value="10">10</button>
-            <button class="mode-btn" data-mode="left" data-value="15">15</button>
-            <button class="mode-btn" data-mode="left" data-value="20">20</button>
-            <span class="mode-custom-wrap">
-              <button class="mode-btn custom-trigger" data-mode="left">custom</button>
-              <input class="custom-input" type="number" min="5" max="200" placeholder="n">
-            </span>
-          </div>
-          <div class="value-set" data-mode="right">
-            <button class="mode-btn" data-mode="right" data-value="10">10</button>
-            <button class="mode-btn" data-mode="right" data-value="15">15</button>
-            <button class="mode-btn" data-mode="right" data-value="20">20</button>
-            <span class="mode-custom-wrap">
-              <button class="mode-btn custom-trigger" data-mode="right">custom</button>
-              <input class="custom-input" type="number" min="5" max="200" placeholder="n">
-            </span>
-          </div>
-          <div class="value-set" data-mode="vocab">
-            <button class="mode-btn" data-mode="vocab" data-value="10">10</button>
-            <button class="mode-btn" data-mode="vocab" data-value="15">15</button>
-            <button class="mode-btn" data-mode="vocab" data-value="20">20</button>
-            <span class="mode-custom-wrap">
-              <button class="mode-btn custom-trigger" data-mode="vocab">custom</button>
-              <input class="custom-input" type="number" min="5" max="100" placeholder="n">
-            </span>
-          </div>
-        </div>
-      </div>
-      <div class="settings-row">
-        <div class="toggle-item" id="adaptive-toggle-item">
-          <div class="toggle-track on" id="adaptive-track">
-            <div class="toggle-knob"></div>
-          </div>
-          <span class="toggle-label">adaptive</span>
-        </div>
-        <div class="toggle-item" id="sound-toggle-item">
-          <div class="toggle-track on" id="sound-track">
-            <div class="toggle-knob"></div>
-          </div>
-          <span class="toggle-label">sound</span>
-        </div>
-        <div class="toggle-item" id="strict-toggle-item">
-          <div class="toggle-track" id="strict-track">
-            <div class="toggle-knob"></div>
-          </div>
-          <span class="toggle-label">strict</span>
-        </div>
-      </div>
+  <main id="scene">
+    <div id="desk-items">
+      <button id="progress-btn" class="desk-item"><b>Progress</b><span id="pile-speed"></span><span id="pile-note"></span></button>
+      <button id="lesson-btn" class="desk-item"><b>Next lesson</b><span id="lesson-keys"></span><span id="lesson-note"></span></button>
     </div>
 
-    <!-- Main zone — typing or results -->
-    <div id="main-zone">
-
-      <div id="typing-state" class="zone active">
+    <div id="carriage">
+      <div id="paper">
         <div id="screen-typing">
-          <div id="caret"></div>
           <div id="typing-header">
             <span id="timer-display"></span>
-            <span id="live-wpm"></span>
             <p id="vocab-meaning"></p>
+            <span id="live-wpm"></span>
           </div>
           <div id="words-container">
             <div id="words-display"></div>
           </div>
-          <input
-            id="typing-input"
-            type="text"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            spellcheck="false"
-            tabindex="0"
-          >
-          <div id="restart-hint">tab / esc &nbsp;—&nbsp; restart</div>
+          <div id="caret"></div>
+          <input id="typing-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the text shown on the paper">
         </div>
-        <div id="keyboard-display"></div>
+        <div id="screen-writing">
+          <p id="writing-note" role="status"></p>
+          <textarea id="writing" spellcheck="false" aria-label="Blank page"></textarea>
+        </div>
+        <article id="report">
+          <h2 id="report-title" tabindex="-1"></h2>
+          <p id="report-note"></p>
+          <div class="report-columns">
+            <dl id="results-stats">
+              <div><dt>Counting mistakes</dt><dd><span id="result-raw">0</span> wpm</dd></div>
+              <div><dt>Accuracy</dt><dd id="result-acc">0</dd></div>
+              <div><dt>Steadiness</dt><dd id="result-con">0</dd></div>
+            </dl>
+            <section id="weak-words-section">
+              <h3 class="weak-words-heading">Words to practise</h3>
+              <div id="weak-words-list"></div>
+            </section>
+          </div>
+          <div class="results-actions">
+            <button class="ink-btn" id="next-round-btn">Next page</button>
+            <button class="text-btn" id="report-lesson-btn"></button>
+            <span class="results-hint">Enter also takes the next page</span>
+          </div>
+        </article>
       </div>
-
-      <div id="results-state" class="zone">
-        <div id="results-stats">
-          <div class="stat">
-            <span class="stat-value" id="result-wpm">0</span>
-            <span class="stat-label">wpm</span>
-          </div>
-          <div class="stat stat-secondary">
-            <span class="stat-value" id="result-raw">0</span>
-            <span class="stat-label">raw</span>
-          </div>
-          <div class="stat">
-            <span class="stat-value" id="result-acc">0</span>
-            <span class="stat-label">acc</span>
-          </div>
-          <div class="stat stat-secondary">
-            <span class="stat-value" id="result-con">0</span>
-            <span class="stat-label">consistency</span>
-          </div>
-        </div>
-        <div id="weak-words-section">
-          <h2 class="weak-words-heading">weak words</h2>
-          <div id="weak-words-list"></div>
-        </div>
-        <div class="results-actions">
-          <button id="next-round-btn">next round</button>
-          <button id="vocab-panel-btn">+ vocab</button>
-        </div>
-        <div id="vocab-panel">
-          <p class="vocab-panel-hint">one entry per line: &nbsp;<em>word: meaning</em></p>
-          <textarea id="vocab-textarea" rows="8" placeholder="ephemeral: lasting a short time&#10;lucid: clearly expressed"></textarea>
-          <div class="vocab-panel-actions">
-            <button id="vocab-save-btn">save</button>
-            <button id="vocab-cancel-btn">cancel</button>
-          </div>
-        </div>
-      </div>
-
+      <div id="bail" aria-hidden="true"></div>
+      <div id="platen" aria-hidden="true"><span id="lever"></span><span class="knob"></span><span class="knob"></span></div>
+      <div id="scale" aria-hidden="true"></div>
     </div>
-  </div>
 
+    <div id="machine">
+      <div id="cover">
+        <nav id="mode-panel" aria-label="Practice mode">
+          <button id="dial" tabindex="-1" aria-hidden="true"><span id="pointer"></span></button>
+          <div id="mode-toolbar">
+              <button class="tab-btn" data-mode="words">words</button>
+              <button class="tab-btn" data-mode="time">time</button>
+              <button class="tab-btn" data-mode="sentences">sentences</button>
+              <button class="tab-btn" data-mode="own">your text</button>
+              <button class="tab-btn" data-mode="blank">blank page</button>
+              <button class="tab-btn" data-mode="lesson">lesson</button>
+              <button class="tab-btn" data-mode="chars">letters</button>
+              <button class="tab-btn" data-mode="left">left hand</button>
+              <button class="tab-btn" data-mode="right">right hand</button>
+              <button class="tab-btn" data-mode="vocab">vocab</button>
+          </div>
+        </nav>
+        <div id="basket" aria-hidden="true">
+              <svg id="basket-art" viewBox="0 0 320 160" aria-hidden="true">
+                <defs>
+                  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f1ec"/><stop offset=".45" stop-color="#9a9e9a"/><stop offset="1" stop-color="#5d615e"/></linearGradient>
+                  <radialGradient id="well" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#2c2a28"/><stop offset="1" stop-color="#0d0c0c"/></radialGradient>
+                </defs>
+                <path d="M14 4H306a10 10 0 0 1 10 10V56a10 10 0 0 1-10 10H252A92 88 0 0 1 68 66H14A10 10 0 0 1 4 56V14A10 10 0 0 1 14 4Z" fill="url(#well)" stroke="rgb(20 40 38 / .55)" stroke-width="3"/>
+                <path d="M46 30H274" stroke="#191716" stroke-width="7"/><path d="M46 36H274" stroke="#8c1d17" stroke-width="5"/>
+                <g transform="translate(38 34)"><circle r="25" fill="url(#steel)"/><circle r="21" fill="#26221f"/><circle r="9" fill="url(#steel)"/><circle r="3" fill="#1a1817"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(0)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(72)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(144)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(216)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(288)"/></g><g transform="translate(282 34)"><circle r="25" fill="url(#steel)"/><circle r="21" fill="#26221f"/><circle r="9" fill="url(#steel)"/><circle r="3" fill="#1a1817"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(0)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(72)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(144)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(216)"/><path d="M0-9V-23" stroke="#8f938f" stroke-width="2.5" transform="rotate(288)"/></g>
+                <path d="M92 74A68 68 0 0 0 228 74" fill="none" stroke="url(#steel)" stroke-width="5"/>
+              </svg>
+        </div>
+        <div id="side-panel">
+          <div id="mode-value-area">
+              <div class="value-set" data-mode="words">
+                <button class="mode-btn" data-mode="words" data-value="10">10</button>
+                <button class="mode-btn" data-mode="words" data-value="25">25</button>
+                <button class="mode-btn" data-mode="words" data-value="50">50</button>
+                <button class="mode-btn custom-trigger" data-mode="words">other</button>
+                <input class="custom-input" type="number" min="1" max="500" placeholder="max 500" aria-label="How many, up to 500">
+              </div>
+              <div class="value-set" data-mode="time">
+                <button class="mode-btn" data-mode="time" data-value="30">30 s</button>
+                <button class="mode-btn" data-mode="time" data-value="60">60 s</button>
+                <button class="mode-btn" data-mode="time" data-value="120">120 s</button>
+                <button class="mode-btn custom-trigger" data-mode="time">other</button>
+                <input class="custom-input" type="number" min="1" max="600" placeholder="max 600" aria-label="Seconds, up to 600">
+              </div>
+              <div class="value-set" data-mode="sentences">
+                <button class="mode-btn" data-mode="sentences" data-value="1">1</button>
+                <button class="mode-btn" data-mode="sentences" data-value="3">3</button>
+                <button class="mode-btn" data-mode="sentences" data-value="5">5</button>
+                <button class="mode-btn custom-trigger" data-mode="sentences">other</button>
+                <input class="custom-input" type="number" min="1" max="20" placeholder="max 20" aria-label="How many, up to 20">
+              </div>
+              <div class="value-set" data-mode="own">
+                <button class="mode-btn" data-mode="own" data-value="25">25</button>
+                <button class="mode-btn" data-mode="own" data-value="50">50</button>
+                <button class="mode-btn" data-mode="own" data-value="100">100</button>
+                <button class="mode-btn custom-trigger" data-mode="own">other</button>
+                <input class="custom-input" type="number" min="1" max="500" placeholder="max 500" aria-label="How many, up to 500">
+                <button class="text-btn" id="own-btn">change text</button>
+              </div>
+              <div class="value-set" data-mode="blank">
+                <button class="mode-btn" id="blank-save-btn">save</button>
+                <button class="mode-btn" id="blank-print-btn">print</button>
+                <button class="mode-btn" id="blank-new-btn">new page</button>
+              </div>
+              <div class="value-set" data-mode="lesson">
+                <button class="mode-btn" data-mode="lesson" data-value="10">10</button>
+                <button class="mode-btn" data-mode="lesson" data-value="20">20</button>
+                <button class="mode-btn" data-mode="lesson" data-value="40">40</button>
+                <button class="mode-btn custom-trigger" data-mode="lesson">other</button>
+                <input class="custom-input" type="number" min="1" max="100" placeholder="max 100" aria-label="How many, up to 100">
+              </div>
+              <div class="value-set" data-mode="chars">
+                <button class="mode-btn" data-mode="chars" data-value="20">20</button>
+                <button class="mode-btn" data-mode="chars" data-value="40">40</button>
+                <button class="mode-btn" data-mode="chars" data-value="60">60</button>
+                <button class="mode-btn custom-trigger" data-mode="chars">other</button>
+                <input class="custom-input" type="number" min="1" max="200" placeholder="max 200" aria-label="How many, up to 200">
+              </div>
+              <div class="value-set" data-mode="left">
+                <button class="mode-btn" data-mode="left" data-value="10">10</button>
+                <button class="mode-btn" data-mode="left" data-value="15">15</button>
+                <button class="mode-btn" data-mode="left" data-value="20">20</button>
+                <button class="mode-btn custom-trigger" data-mode="left">other</button>
+                <input class="custom-input" type="number" min="1" max="200" placeholder="max 200" aria-label="How many, up to 200">
+              </div>
+              <div class="value-set" data-mode="right">
+                <button class="mode-btn" data-mode="right" data-value="10">10</button>
+                <button class="mode-btn" data-mode="right" data-value="15">15</button>
+                <button class="mode-btn" data-mode="right" data-value="20">20</button>
+                <button class="mode-btn custom-trigger" data-mode="right">other</button>
+                <input class="custom-input" type="number" min="1" max="200" placeholder="max 200" aria-label="How many, up to 200">
+              </div>
+              <div class="value-set" data-mode="vocab">
+                <button class="mode-btn" data-mode="vocab" data-value="10">10</button>
+                <button class="mode-btn" data-mode="vocab" data-value="15">15</button>
+                <button class="mode-btn" data-mode="vocab" data-value="20">20</button>
+                <button class="mode-btn custom-trigger" data-mode="vocab">other</button>
+                <input class="custom-input" type="number" min="1" max="100" placeholder="max 100" aria-label="How many, up to 100">
+                <button class="text-btn" id="vocab-panel-btn">edit list</button>
+              </div>
+          </div>
+          <div class="settings-row">
+              <button class="switch" id="adaptive-toggle" role="switch" aria-checked="true"><span class="lever"></span>adaptive</button>
+              <button class="switch" id="sound-toggle" role="switch" aria-checked="true"><span class="lever"></span>sound</button>
+              <button class="switch" id="strict-toggle" role="switch" aria-checked="false"><span class="lever"></span>strict</button>
+              <button class="switch" id="race-toggle" role="switch" aria-checked="true"><span class="lever"></span>race</button>
+          </div>
+        </div>
+      </div>
+      <h1>Typing practice</h1>
+      <div id="tray" aria-hidden="true"><div id="keyboard-display"></div></div>
+    </div>
+    <p id="hint" role="status"></p>
+  </main>
+
+  <dialog id="progress-dialog" aria-labelledby="progress-title">
+    <div class="dialog-head">
+      <h2 id="progress-title">Progress</h2>
+      <button class="ink-btn" data-close>Close</button>
+    </div>
+    <p id="log-empty">No pages yet. Finish a round and it is written down here, on this device only.</p>
+    <div id="progress-body">
+      <section aria-labelledby="speed-title">
+        <div class="section-head">
+          <h3 id="speed-title">Speed</h3>
+          <label>Rounds of <select id="progress-filter"></select></label>
+        </div>
+        <p id="speed-summary"></p>
+        <div id="chart"></div>
+        <div id="log-scroll" tabindex="0" aria-label="All rounds shown in the chart">
+          <table id="log-table">
+            <thead><tr><th>Date</th><th>Speed</th><th>Accuracy</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section aria-labelledby="keys-title">
+        <div class="section-head"><h3 id="keys-title">Your keys, from every round</h3></div>
+        <p id="keys-summary"></p>
+        <div id="key-map"></div>
+        <div id="key-legend"><span>quicker</span><i></i><i></i><i></i><i></i><i></i><span>slower</span></div>
+        <p id="key-detail" role="status"></p>
+      </section>
+    </div>
+    <button class="text-btn" id="log-clear-btn">Erase rounds and weak spots</button>
+  </dialog>
+
+  <dialog id="own-dialog" aria-labelledby="own-title">
+    <h2 id="own-title">Your own text</h2>
+    <label for="own-textarea">Paste an article, a chapter or your notes. It stays on this device, and each round carries on where the last one stopped.</label>
+    <textarea id="own-textarea" rows="10"></textarea>
+    <p class="dialog-error" id="own-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="text-btn" data-close>Cancel</button>
+      <button class="ink-btn" id="own-save-btn">Type this text</button>
+    </div>
+  </dialog>
+
+  <dialog id="vocab-panel" aria-labelledby="vocab-title">
+    <h2 id="vocab-title">Your vocab</h2>
+    <label for="vocab-textarea">One per line: a single word, a colon, then its meaning. These join the 50 built-in words.</label>
+    <textarea id="vocab-textarea" rows="8" placeholder="lucid: clearly expressed"></textarea>
+    <p class="dialog-error" id="vocab-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="text-btn" data-close>Cancel</button>
+      <button class="ink-btn" id="vocab-save-btn">Save list</button>
+    </div>
+  </dialog>
+
+  <pre id="print-sheet" aria-hidden="true"></pre>
+
+  <script src="progress.js"></script>
+  <script src="sentences.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

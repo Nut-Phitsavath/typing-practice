@@ -4,12 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Pure static typing practice webapp — no build step, no framework, no dependencies beyond a Google Font. Deploy by pushing to GitHub Pages. Open `index.html` directly in a browser to develop.
+Pure static typing practice webapp — no build step, no framework, no dependencies; fonts are self-hosted in `fonts/`. Deploy by pushing to GitHub Pages. Open `index.html` directly in a browser to develop.
 
-**Three files, that's it:**
+**Files:**
 - `index.html` — markup and DOM structure
-- `style.css` — Aurora Borealis dark theme
+- `style.css` — Olivetti-style enamel typewriter on dark wood, lit from the upper left. Red is only for mistakes. Desk texture and its credit are in `img/`
 - `script.js` — all app logic (`'use strict'`, no modules)
+- `progress.js` — saved progress and text helpers, no DOM
+- `sentences.js` — text for sentences mode; only characters that have a key in `KEYBOARD_ROWS`
 
 ## Running Locally
 
@@ -20,47 +22,38 @@ python -m http.server 8080
 # Or just open index.html directly in a browser
 ```
 
-No build, no install, no lint step. There are no tests.
+No build, no install, no lint step. Tests for `progress.js`: `node --test progress.test.js`.
 
 ## Architecture
 
-### Layout (single-page, Monkeytype-style)
-- `#config-bar` — always visible at top: mode tabs + value buttons + adaptive/sound toggles
-- `#typing-state.zone` / `#results-state.zone` — mutually exclusive, toggled by `showScreen()`
-- `#screen-typing` — inner div inside `#typing-state`, has `position: relative` for the floating caret
+### Screen
+- `#carriage` (paper, bail, platen) moves left as a line fills and snaps back on a new line, with the bell. `#machine` holds the mode dial, length buttons, levers, typebars and keys.
+- `body[data-screen]` is `typing`, `results` or `writing`, set by `showScreen()`. The report is typed on the same paper. Progress, own text and vocab are native `<dialog>`s.
+- The ten `.tab-btn`s sit around the dial, five each side. Their order sets the pointer angle in `highlightLastMode()`.
+- At 600px and below the keys, dial and typebars are hidden: the phone's own keyboard takes their place.
 
-### Mode System
-Five modes split into two groups:
-- **English**: `words` (fixed word count), `time` (countdown timer)
-- **Drill**: `chars` (bigram-weighted random chars), `left` / `right` (hand-specific chars)
+### Rounds
+- Modes: `words`, `time`, `sentences`, `own`, `blank`, `lesson`, `chars`, `left`, `right`, `vocab`. `HAND_MODES` are the letter drills. Every mode except `time` ends on its last word.
+- `state` is replaced by `startRound()`. The clock starts on the first key (`beginClock()`), and the timer reads the real clock instead of counting ticks.
+- A mistake shows the typed letter in red over the expected one (`data-typed` on `.char`).
 
-`HAND_MODES = new Set(['chars','left','right'])` is used throughout to branch between word-based and char-based logic.
+### Lessons and key speeds
+- `keyStats` holds strokes, time and misses per letter. `rankKeys()` scores them against this typist's own average; `weakestKeys()` gives three once ten letters are known. Before that, lessons use `STARTER_KEYS`.
+- A round's strokes stay in `state.strokes` until `endRound()`, so a lesson can be compared with the saved average first.
 
-Each mode has preset value buttons plus a custom input. Clicking a tab (`[data-mode]`) only switches the visible `.value-set` — it does **not** start a round. Clicking a value button (`[data-mode][data-value]`) calls `startRound(mode, value)`.
+### Race and blank page
+- `moveRival()` puts a pointer where the best saved speed for the same mode and length would be by now. `state.rival` is that speed, or null on a first try.
+- `blank` is not a round: `openBlank()` shows a textarea on the paper, saved in localStorage `blankPage`. Printing shows only `#print-sheet`.
 
-### State
-`state` is a plain object reset entirely at the start of each round via `startRound()`. The three weight objects (`weights`, `charWeights`, `bigramWeights`) are **module-scope** and persist across rounds — this is intentional, they are the adaptive memory.
+### Caret
+`placeCaret()` uses layout offsets, not `getBoundingClientRect()`, because the carriage and lines may be mid-animation. `.word` must stay `position: relative` or letter offsets are counted twice.
 
-### Adaptive Selection
-- `selectWords(count)` — weighted random without replacement; uses `weights[word]` when `adaptiveEnabled`, otherwise uniform weight 1.
-- `generateCharWords(count, alpha)` — bigram-based char word generator using `charWeights` / `bigramWeights`.
-- After each round, `updateWeights()` / `updateCharWeights()` increases weights for slow/incorrect items (capped at 10) and decays weights for correct ones (floor 1).
-- `isWeak` in `renderWords` checks `adaptiveEnabled &&` before reading weights — toggling adaptive off immediately clears purple highlights on the next render.
+### Saved data
+- localStorage `typingPractice`: settings, last mode and lengths, adaptive weights, key speeds, place in the own text, last 200 rounds. Always read through `cleanSaved()`. `vocabCustom` holds the visitor's own vocab, `ownText` their pasted text (cleaned by `prepareText()`, Latin letters only).
+- Weights run from 1 to 10. Words not met in a round fade (`fadeWeights`), otherwise saved weights would all reach the cap.
 
-### Floating Caret
-The caret (`#caret`) is `position: absolute` inside `#screen-typing` (which is `position: relative`). Position is computed via `getBoundingClientRect()` relative to `#screen-typing`, applied as `transform: translate(x, y)`.
-
-**Critical invariant**: word changes use a synchronous double-reflow to teleport instantly (`transition: none` → `void el.offsetHeight` → set transform → `void el.offsetHeight` → restore transition). Rapid same-word moves use the CSS transition. The `_caretWordIndex` module variable tracks which word the caret is on to distinguish the two cases.
-
-Blink is controlled by `.blinking` class (not inline styles). Removed on each keystroke (`pauseCaretBlink`), re-added after 1 s of idle via `_caretBlinkTimer`.
-
-### WPM / Stats
-- **WPM**: `(correctChars + spaces) / 5 / elapsedMinutes` — spaces are counted (one per completed word).
-- **Consistency**: coefficient of variation of per-word WPMs → `(1 - stddev/mean) * 100`, clamped to 0–100.
-- `wordStats` array accumulates `{ word, typed, timeMs }` per completed word; `endRound()` reads it for all stat calculations.
-
-### Keyboard Diagram
-Built entirely in JS (`buildKeyboard()`). Keys get `data-finger="0–7"` attributes styled with Aurora finger colors in CSS. `updateKeyHighlight(char)` adds/removes `.kb-active` to show the next required key.
+### WPM
+Net WPM counts only fully correct words plus a correct partial word, the same as Monkeytype. The math is in `countChars()` and `tallyChars()`.
 
 ### Sound
-Web Audio API only — no audio files. `playKeyClick()` creates a short oscillator burst with `soundEnabled` guard. All synthesis is inline.
+Web Audio only, no files: `playKey()` and `playReturn()`.

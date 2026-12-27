@@ -34,6 +34,7 @@ No build, no install, no lint step. Tests for `progress.js`: `node --test progre
 
 ### Rounds
 - Modes: `words`, `time`, `sentences`, `own`, `blank`, `lesson`, `chars`, `left`, `right`, `vocab`, `figures`. `HAND_MODES` are the drills weighted by key instead of by word. Every mode except `time` ends on its last word.
+- `again` repeats the words missed or slow in the last round (`practiseAgain()`). It is not on the dial, saved as the last mode or logged; `state.back` is the round to return to.
 - `state` is replaced by `startRound()`. The clock starts on the first key (`beginClock()`), and the timer reads the real clock instead of counting ticks.
 - A mistake shows the typed letter in red over the expected one (`data-typed` on `.char`). A word left with a mistake also gets a red underline (`.word.wrong`).
 

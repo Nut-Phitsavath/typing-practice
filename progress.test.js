@@ -123,3 +123,13 @@ test('a backup comes back as it was, and other files are refused', () => {
   const odd = p.readBackup(JSON.stringify({ app: 'typingPractice', saved: { log: ['x', round], ownAt: 3 }, ownText: 5, vocab: [null, { word: 'ad hoc', meaning: 'x' }, vocab[0]] }));
   assert.deepEqual([odd.saved.log, odd.ownText, odd.vocab], [[round], '', vocab]);
 });
+
+test('words to practise come back three times each, never twice in a row', () => {
+  for (let i = 0; i < 200; i++) {
+    const list = p.repeatWords(['a', 'b', 'c'].slice(0, 2 + i % 2));
+    for (const w of new Set(list)) assert.equal(list.filter(x => x === w).length, 3);
+    assert.ok(list.every((w, at) => w !== list[at - 1]), list.join(' '));
+  }
+  assert.deepEqual(p.repeatWords(['a']), ['a', 'a', 'a']);
+  assert.equal(p.repeatWords([...'abcdefghijklmno']).length, 30, 'ten words at most');
+});

@@ -379,10 +379,9 @@ function showScreen(name) { document.body.dataset.screen = name; }
 
 function focusPaper() { $(state.mode === 'blank' ? 'writing' : 'typing-input').focus({ preventScroll: true }); }
 
-function startRound(mode, value, focus = lessonFocus()) {
+function startRound(mode, value, focus = lessonFocus(), again = null) {
   clearInterval(state.timerInterval);
-  modeLastValue[mode] = value;
-  saved.mode = mode;
+  if (!again) { modeLastValue[mode] = value; saved.mode = mode; }
   if (mode === 'blank') { save(); openBlank(); return; }
   saved.values = { ...modeLastValue };
   save();
@@ -390,7 +389,8 @@ function startRound(mode, value, focus = lessonFocus()) {
   // Meanings are kept beside the words, in the same order
   let words, ownFrom = 0;
   _vocabMeanings = [];
-  if (mode === 'vocab') {
+  if (again) words = again.words;
+  else if (mode === 'vocab') {
     const picked = selectVocabWords(value);
     words = picked.map(e => e.word);
     _vocabMeanings = picked.map(e => e.meaning);
@@ -421,6 +421,7 @@ function startRound(mode, value, focus = lessonFocus()) {
     charErrors: {},
     bigramErrors: {},
     ownFrom,
+    back: again?.back,
     focus,
     rival: bestFor(saved.log, mode, mode === 'own' ? words.length : value), // speed to race, or null
     rivalWord: 0,
@@ -430,6 +431,7 @@ function startRound(mode, value, focus = lessonFocus()) {
   $('typing-input').value = '';
   $('live-wpm').textContent = '';
   $('timer-display').textContent = mode === 'time' ? `${value} s left`
+    : again ? 'The words you missed or typed slowly'
     : mode === 'lesson' ? `Lesson: ${listKeys(focus)}`
     : mode === 'own' ? `Words ${ownFrom + 1} to ${ownFrom + words.length} of ${ownWords().length}`
     : roundName(mode, value);
@@ -463,9 +465,18 @@ function pullPage() {
     .finished.finally(() => old.remove());
 }
 
-function nextPage(mode = state.mode, value = state.value, focus) {
+/** After practising missed words, the next page goes back to the round they came from. */
+function nextPage(mode = state.back?.mode ?? state.mode, value = state.back?.value ?? state.value, focus) {
   pullPage();
   startRound(mode, value, focus);
+}
+
+/** The words just missed, straight away. Not a mode of its own: it is not on the dial, raced or put in the log. */
+function practiseAgain() {
+  const words = repeatWords(getWeakWords());
+  const back = state.back || { mode: state.mode, value: state.value };
+  pullPage();
+  startRound('again', words.length, undefined, { words, back });
 }
 
 /** The two things lying on the desk: finished pages, and the lesson worth doing next. */
@@ -499,7 +510,7 @@ function isWordWeak(word) {
 
 /** "Lisbon." and "lisbon" are the same word to practise. */
 function weightKey(word) {
-  return state.mode === 'sentences' ? word.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '') : word;
+  return state.mode === 'sentences' || state.mode === 'again' ? word.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '') : word;
 }
 
 // ── Desk controls ─────────────────────────────────────────────
@@ -1000,7 +1011,8 @@ function getWeakWords() {
   const slow = slowestWords();
   return [...new Set(
     state.wordStats
-      .filter(s => countErrors(s.typed, s.word) > 0 || slow.has(s.word))
+      .filter(s => s.typed !== s.word || slow.has(s.word))
+      .sort((a, b) => (b.typed !== b.word) - (a.typed !== a.word)) // missed before slow: only ten are practised
       .map(s => s.word)
   )];
 }
@@ -1114,6 +1126,7 @@ function showResults(round, best) {
   const same = roundName(round.mode, round.value);
   $('report-note').textContent =
     state.mode === 'lesson' ? lessonNote()
+    : state.mode === 'again' ? `${state.wordStats.filter(s => s.typed === s.word).length} of ${state.words.length} right. This speed is not kept.`
     : best === null ? `First time with ${same}. This is the speed to beat.`
     : wpm > best ? `Your best for ${same}, up from ${best}.`
     : wpm === best ? `Level with your best for ${same}.`
@@ -1126,6 +1139,7 @@ function showResults(round, best) {
   $('report-lesson-btn').textContent = `Practise ${listKeys(focus)}`;
   document.querySelector('.weak-words-heading').textContent = state.mode === 'figures' ? 'Keys to practise' : letters ? 'Letters to practise' : 'Slowest and missed words';
   const weak = letters ? getWeakChars() : getWeakWords();
+  $('again-btn').hidden = letters || !weak.length;
   $('weak-words-list').replaceChildren(...(weak.length ? weak : ['None this time.']).map(w => {
     const tag = document.createElement('span');
     if (weak.length) tag.className = 'weak-word-tag';
@@ -1159,7 +1173,7 @@ function endRound() {
   };
   if (state.mode === 'own') round.value = state.words.length; // the last stretch may be shorter
   const best = bestFor(saved.log, round.mode, round.value);
-  saved.log = addRound(saved.log, round);
+  if (state.mode !== 'again') saved.log = addRound(saved.log, round);
   saved.day = addTime(saved.day, seconds);
   if (state.mode === 'own') {
     const to = state.ownFrom + state.words.length;
@@ -1178,6 +1192,7 @@ function endRound() {
 }
 
 $('next-round-btn').addEventListener('click', () => nextPage());
+$('again-btn').addEventListener('click', practiseAgain);
 $('report-lesson-btn').addEventListener('click', () => nextPage('lesson', modeLastValue.lesson));
 $('lesson-btn').addEventListener('click', () => nextPage('lesson', modeLastValue.lesson));
 

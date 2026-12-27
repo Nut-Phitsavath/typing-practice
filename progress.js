@@ -205,6 +205,20 @@ function prepareText(raw) {
   return { text };
 }
 
+/** Up to ten words, three times each in mixed order, never the same one twice in a row. */
+function repeatWords(words, random = Math.random) {
+  const out = [];
+  for (let turn = 0; turn < 3; turn++) {
+    const left = words.slice(0, 10);
+    while (left.length) {
+      const [word] = left.splice(Math.floor(random() * left.length), 1);
+      // Only the first word of a turn can match the one before it: put it later in the turn
+      if (word === out.at(-1) && left.length) { out.push(left.pop()); left.push(word); } else out.push(word);
+    }
+  }
+  return out;
+}
+
 /** Everything worth keeping if this browser's data is cleared, as the text of a file. */
 const makeBackup = (saved, ownText, vocab) => JSON.stringify({ app: 'typingPractice', saved, ownText, vocab });
 
@@ -222,5 +236,5 @@ function readBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { MAX_LOG, cleanSaved, addRound, bestFor, fadeWeights, parseVocab, plainPunctuation, addStroke, rankKeys, weakestKeys, FIGURE_KEYS, figureWith, lessonWords, prepareText, addTime, dayNote, makeBackup, readBackup };
+  module.exports = { MAX_LOG, cleanSaved, addRound, bestFor, fadeWeights, parseVocab, plainPunctuation, addStroke, rankKeys, weakestKeys, FIGURE_KEYS, figureWith, lessonWords, repeatWords, prepareText, addTime, dayNote, makeBackup, readBackup };
 }

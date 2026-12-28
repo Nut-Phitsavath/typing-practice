@@ -37,6 +37,7 @@ No build, no install, no lint step. Tests for `progress.js`: `node --test progre
 - `again` repeats the words missed or slow in the last round (`practiseAgain()`). It is not on the dial, saved as the last mode or logged; `state.back` is the round to return to.
 - `state` is replaced by `startRound()`. The clock starts on the first key (`beginClock()`), and the timer reads the real clock instead of counting ticks.
 - A mistake shows the typed letter in red over the expected one (`data-typed` on `.char`). A word left with a mistake also gets a red underline (`.word.wrong`).
+- On a computer, `handleInput()` drops text longer than the keys pressed since the last input: macOS suggestions can insert a word nobody typed. Phones (`pointer: coarse`) may enter whole words.
 
 ### Lessons and key speeds
 - `keyStats` holds strokes, time and misses per letter, number and symbol (`isTimed()`; capitals are left out, their time is mostly shift). `rankKeys()` scores letters against this typist's average letter, and the rest against the rest; `weakestKeys()` gives three once ten keys are known. Before that, lessons use `STARTER_KEYS`.

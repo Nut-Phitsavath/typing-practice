@@ -424,6 +424,8 @@ function startRound(mode, value, focus = lessonFocus(), again = null) {
     correctKeystrokes: 0,
     totalKeystrokes: 0,
     prevInputLen: 0,
+    typed: '', // the current word so far
+    keysDown: 0, // since the last input event
     charErrors: {},
     bigramErrors: {},
     ownFrom,
@@ -654,6 +656,7 @@ function flashKeyError(char) {
 }
 
 function updateCurrentWord(typed) {
+  state.typed = typed;
   const el = wordEl(state.currentIndex);
   if (!el) return;
   const word = state.words[state.currentIndex];
@@ -752,8 +755,17 @@ function carriageReturn() {
   $('lever').animate([{ transform: 'rotate(-24deg)' }, { transform: 'rotate(14deg)', offset: 0.4 }, { transform: 'rotate(-24deg)' }], { duration: 320 });
 }
 
+// macOS can put a word it remembers into the emptied box. A phone's keyboard may enter whole words.
+const keyboardOnly = window.matchMedia('(pointer: fine)');
+
 function handleInput(e) {
   const input = e.target;
+  const keys = state.keysDown;
+  state.keysDown = 0;
+  if (keyboardOnly.matches && input.value.length - state.typed.length > Math.max(1, keys)) {
+    input.value = state.typed;
+    return;
+  }
   if (state.roundEnded) { input.value = ''; return; }
   const word = state.words[state.currentIndex];
   let typed = plainPunctuation(input.value);
@@ -802,6 +814,9 @@ function shake(el) {
   el.classList.add('shake');
 }
 
+document.addEventListener('keydown', e => {
+  if (e.key.length === 1 || e.key === 'Dead') state.keysDown++;
+}, true);
 $('typing-input').addEventListener('input', handleInput);
 $('typing-input').addEventListener('paste', e => e.preventDefault());
 
